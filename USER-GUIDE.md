@@ -41,5 +41,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 
 ## Not managed
 Privacy permissions, sign-ins, LeechBlock block lists, Zen pinned tabs, SSH keys,
-keyboard backlight, Docker's memory and disk limits, Control Center layout,
-Xcode, DaVinci Resolve.
+"Optimize video streaming while on battery", Docker's memory and disk limits,
+Control Center layout, Xcode, DaVinci Resolve.
+
+Keyboard backlight, Night Shift and the 85% charge limit are re-applied at every
+login, so changes made in System Settings last until the next login.

@@ -55,11 +55,13 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
 | `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
+| `tools/mac-settings.m` | Keyboard backlight, Night Shift and charge limit (settings with no preferences file) |
 | `.github/workflows/` | Daily input update (`update.yml`) and build check (`build.yml`) |
 | `USER-GUIDE.md` | Day-to-day behaviour and gotchas |
 
 ## Not managed
 
 Privacy permissions, account sign-ins (App Store, Zen, iCloud), LeechBlock block
-lists, Zen pinned tabs, SSH keys, keyboard backlight, Docker's resource limits,
+lists, Zen pinned tabs, SSH keys, "Optimize video streaming while on battery",
+Docker's resource limits,
 the Control Center layout, Xcode, and DaVinci Resolve (no Homebrew cask).

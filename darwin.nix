@@ -29,6 +29,14 @@ let
     rm -rf /var/root/.cache/nix ${home}/.cache/nix
   '';
 
+  # Settings with no preferences file: keyboard backlight, Night Shift, charge
+  # limit. See tools/mac-settings.m and the agent near the end.
+  macSettings = pkgs.runCommandCC "mac-settings" { } ''
+    mkdir -p $out/bin
+    $CC -Wall -fobjc-arc -framework Foundation \
+      -o $out/bin/mac-settings ${./tools/mac-settings.m}
+  '';
+
   # The unattended updater. It lives in the system profile and the launchd job
   # points at its fixed path, so the job's plist never changes: a switch can no
   # longer reload (and kill) the job that is running it. UNTESTED.
@@ -189,10 +197,9 @@ in
       mru-spaces = true;
       expose-group-apps = true;
     };
-    # Menu bar, mirroring this Mac (read 2026-12-17). Shown: clock, battery (no
-    # percentage), Control Center, Spotlight, and Sound only while in use. Hidden:
-    # Wi-Fi, Bluetooth, AirDrop, Focus, Now Playing, Voice Control, Siri and the
-    # input menu. The per-item choices live in the ByHost file, which nix-darwin's
+    # Menu bar. Shown: clock, battery (no percentage), Control Center, and Sound
+    # only while in use. Hidden: Spotlight, Siri, Wi-Fi, Bluetooth, AirDrop,
+    # Focus, Now Playing, Voice Control and the input menu. The per-item choices live in the ByHost file, which nix-darwin's
     # controlcenter.* options write under the wrong name (no hardware UUID), so
     # they are set in postActivation below instead.
     menuExtraClock = {
@@ -212,7 +219,7 @@ in
         "NSStatusItem VisibleCC Battery" = true;
         "NSStatusItem VisibleCC BentoBox-0" = true; # the Control Center icon
       };
-      "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = true;
+      "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
     };
@@ -250,13 +257,16 @@ in
       NSAutomaticInlinePredictionEnabled = false;
 
       "com.apple.swipescrolldirection" = true; # natural scrolling
-      "com.apple.trackpad.scaling" = 2.0; # tracking speed
+      "com.apple.trackpad.scaling" = 1.0; # tracking speed: 6th of 10 slider steps
     };
 
     trackpad = {
       Clicking = false; # tap to click off
       TrackpadRightClick = true; # two-finger click
       TrackpadThreeFingerDrag = false;
+      # Click feedback "Light" (0 light, 1 medium, 2 firm).
+      FirstClickThreshold = 0;
+      SecondClickThreshold = 0;
     };
 
     WindowManager = {
@@ -296,6 +306,11 @@ in
       as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC $item" 2>/dev/null || true
     done
     as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Sound" 2>/dev/null || true
+    as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Siri" 2>/dev/null || true
+
+    # Battery: don't dim the display on battery. ("Optimize video streaming while
+    # on battery" can only be changed by Apple's own apps: set it by hand.)
+    /usr/bin/pmset -b lessbright 0
 
     # Ghostty opens what Terminal opens by default: .command and .tool scripts
     # and executables. Not folders or .sh files (Ghostty can claim those too, but
@@ -368,6 +383,20 @@ in
   launchd.user.agents.fluidvoice-login = {
     command = "/usr/bin/open -a FluidVoice";
     serviceConfig.RunAtLoad = true;
+  };
+
+  # Keyboard backlight, Night Shift and charge limit, at every login and whenever
+  # a switch changes these values. Keyboard: adjust to low light, off after 5 s
+  # without input. Night Shift: sunset to sunrise (needs Location Services for
+  # System Services > Setting time zone), colour temperature 50%. Charge limit
+  # 85% (macOS 26.4+). Output: /tmp/mac-settings.log.
+  launchd.user.agents.mac-settings = {
+    command = "${macSettings}/bin/mac-settings --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85";
+    serviceConfig = {
+      RunAtLoad = true;
+      StandardOutPath = "/tmp/mac-settings.log";
+      StandardErrorPath = "/tmp/mac-settings.log";
+    };
   };
 
   # Rotate the two logs: path, mode, files kept, max size in KB, no time trigger,

@@ -1,0 +1,137 @@
+// mac-settings: applies Mac settings that have no preferences file, through the
+// private frameworks System Settings itself uses. Run as the logged-in user.
+//
+//   mac-settings [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
+//                [--night-shift off|sunset] [--night-shift-strength 0-1]
+//                [--charge-limit off|80-100]
+//
+// keyboard:    CoreBrightness KeyboardBrightnessClient (auto-adjust in low light,
+//              seconds of inactivity before the backlight turns off)
+// night shift: CoreBrightness CBBlueLightClient (schedule, colour temperature)
+// charge limit: PowerUI PowerUISmartChargeClient (macOS 26.4+, 80-100 in 5s)
+//
+// Each call was tested on macOS 26.6 (2026-12-17). Private APIs can change in
+// any macOS update; then this prints an error and exits non-zero, and nothing
+// else is affected.
+#import <Foundation/Foundation.h>
+#import <objc/message.h>
+#import <dlfcn.h>
+
+typedef struct { int hour; int minute; } BLTime;
+typedef struct {
+  BOOL active; BOOL enabled; BOOL sunSchedulePermitted; int mode;
+  BLTime from; BLTime to; unsigned long long disableFlags; BOOL available;
+} BLStatus;
+
+static int failures = 0;
+
+static void fail(NSString *what) {
+  fprintf(stderr, "mac-settings: %s\n", what.UTF8String);
+  failures++;
+}
+
+// The clients talk to system daemons asynchronously; let the run loop deliver.
+static void settle(void) {
+  [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+}
+
+static id instance(NSString *framework, NSString *className) {
+  NSString *path = [NSString stringWithFormat:
+      @"/System/Library/PrivateFrameworks/%@.framework/%@", framework, framework];
+  if (!dlopen(path.UTF8String, RTLD_NOW)) {
+    fail([NSString stringWithFormat:@"cannot load %@", framework]);
+    return nil;
+  }
+  Class cls = NSClassFromString(className);
+  if (!cls) {
+    fail([NSString stringWithFormat:@"%@ not found", className]);
+    return nil;
+  }
+  return cls;
+}
+
+static void keyboard(int autoAdjust, double idleDim) {
+  id cls = instance(@"CoreBrightness", @"KeyboardBrightnessClient");
+  if (!cls) return;
+  id client = [cls new];
+  NSArray *ids = ((id (*)(id, SEL))objc_msgSend)(client, @selector(copyKeyboardBacklightIDs));
+  int found = 0;
+  for (NSNumber *n in ids) {
+    unsigned long long kb = n.unsignedLongLongValue;
+    if (!((BOOL (*)(id, SEL, unsigned long long))objc_msgSend)(client, @selector(isKeyboardBuiltIn:), kb)) continue;
+    found++;
+    if (autoAdjust >= 0)
+      ((BOOL (*)(id, SEL, BOOL, unsigned long long))objc_msgSend)(client, @selector(enableAutoBrightness:forKeyboard:), autoAdjust == 1, kb);
+    if (idleDim >= 0)
+      ((BOOL (*)(id, SEL, double, unsigned long long))objc_msgSend)(client, @selector(setIdleDimTime:forKeyboard:), idleDim, kb);
+    settle();
+    printf("keyboard: auto-adjust=%d idle-dim=%gs\n",
+           ((BOOL (*)(id, SEL, unsigned long long))objc_msgSend)(client, @selector(isAutoBrightnessEnabledForKeyboard:), kb),
+           ((double (*)(id, SEL, unsigned long long))objc_msgSend)(client, @selector(idleDimTimeForKeyboard:), kb));
+  }
+  if (!found) fail(@"no built-in keyboard backlight");
+}
+
+static void nightShift(int mode, float strength) {
+  id cls = instance(@"CoreBrightness", @"CBBlueLightClient");
+  if (!cls) return;
+  id client = [cls new];
+  if (mode >= 0 && !((BOOL (*)(id, SEL, int))objc_msgSend)(client, @selector(setMode:), mode))
+    fail(@"night shift: setMode failed");
+  if (strength >= 0 && !((BOOL (*)(id, SEL, float, BOOL))objc_msgSend)(client, @selector(setStrength:commit:), strength, YES))
+    fail(@"night shift: setStrength failed");
+  settle();
+  BLStatus s = {0};
+  float now = -1;
+  ((BOOL (*)(id, SEL, BLStatus *))objc_msgSend)(client, @selector(getBlueLightStatus:), &s);
+  ((BOOL (*)(id, SEL, float *))objc_msgSend)(client, @selector(getStrength:), &now);
+  printf("night shift: mode=%d (0 off, 1 sunset to sunrise) strength=%.2f\n", s.mode, now);
+}
+
+static void chargeLimit(long limit) { // 0 = off
+  id cls = instance(@"PowerUI", @"PowerUISmartChargeClient");
+  if (!cls) return;
+  id client = ((id (*)(id, SEL, NSString *))objc_msgSend)([cls alloc], @selector(initWithClientName:), @"nix-macbook");
+  NSError *e = nil;
+  if (limit == 0) {
+    ((BOOL (*)(id, SEL, NSError **))objc_msgSend)(client, @selector(disableMCL:), &e);
+  } else {
+    // Enable first: enabling resets the limit to its default (80).
+    ((BOOL (*)(id, SEL, NSError **))objc_msgSend)(client, @selector(enableMCL:), &e);
+    settle();
+    if (!e) ((BOOL (*)(id, SEL, long, NSError **))objc_msgSend)(client, @selector(setMCLLimit:error:), limit, &e);
+  }
+  if (e) fail([NSString stringWithFormat:@"charge limit: %@", e.localizedDescription]);
+  settle();
+  e = nil;
+  long enabled = ((long (*)(id, SEL, NSError **))objc_msgSend)(client, @selector(isMCLCurrentlyEnabled:), &e);
+  long now = ((long (*)(id, SEL, NSError **))objc_msgSend)(client, @selector(getMCLLimitWithError:), &e);
+  printf("charge limit: enabled=%ld limit=%ld%%\n", enabled, now);
+  if (limit && (!enabled || now != limit)) fail(@"charge limit did not take");
+}
+
+int main(int argc, char **argv) {
+  @autoreleasepool {
+    int kbAuto = -1, nsMode = -1;
+    double kbIdle = -1;
+    float nsStrength = -1;
+    long limit = -1;
+    for (int i = 1; i + 1 < argc; i += 2) {
+      NSString *k = @(argv[i]), *v = @(argv[i + 1]);
+      if ([k isEqual:@"--keyboard-auto"]) kbAuto = v.intValue ? 1 : 0;
+      else if ([k isEqual:@"--keyboard-idle-dim"]) kbIdle = v.doubleValue;
+      else if ([k isEqual:@"--night-shift"]) nsMode = [v isEqual:@"sunset"] ? 1 : 0;
+      else if ([k isEqual:@"--night-shift-strength"]) nsStrength = v.floatValue;
+      else if ([k isEqual:@"--charge-limit"]) limit = [v isEqual:@"off"] ? 0 : v.integerValue;
+      else { fprintf(stderr, "mac-settings: unknown option %s\n", argv[i]); return 2; }
+    }
+    if (limit > 0 && (limit < 80 || limit > 100 || limit % 5)) {
+      fprintf(stderr, "mac-settings: --charge-limit must be off or 80-100 in steps of 5\n");
+      return 2;
+    }
+    if (kbAuto >= 0 || kbIdle >= 0) keyboard(kbAuto, kbIdle);
+    if (nsMode >= 0 || nsStrength >= 0) nightShift(nsMode, nsStrength);
+    if (limit >= 0) chargeLimit(limit);
+  }
+  return failures ? 1 : 0;
+}
