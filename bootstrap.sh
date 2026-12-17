@@ -5,8 +5,10 @@
 #   curl -fsSL https://raw.githubusercontent.com/kadirlofca/nix-macbook/main/bootstrap.sh | bash
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/kadirlofca/nix-macbook.git}"
-REPO_DIR="${REPO_DIR:-$HOME/Projects/nix-macbook}"
+# These repeat `repoUrl`, `host` and `user` in flake.nix (Nix is not installed yet
+# here). The repo location is fixed: the nightly updater only looks there.
+REPO_URL="https://github.com/kadirlofca/nix-macbook.git"
+REPO_DIR="$HOME/Projects/nix-macbook"
 HOST="kadir-macbook"
 EXPECTED_USER="kadirlofca"
 NIX_BIN="/nix/var/nix/profiles/default/bin"
@@ -41,31 +43,38 @@ export PATH="$NIX_BIN:$PATH"
 say "3/4 Config repo -> $REPO_DIR"
 if [ -d "$REPO_DIR/.git" ]; then
   git -C "$REPO_DIR" pull --ff-only
+elif [ -e "$REPO_DIR" ]; then
+  die "$REPO_DIR exists but is not a git clone; move it away and re-run"
 else
   mkdir -p "$(dirname "$REPO_DIR")"
   git clone "$REPO_URL" "$REPO_DIR"
 fi
 
-# Create flake.lock as the user. If root created it first, the daily updater
-# (which runs `nix flake update` as the user) could not overwrite it.
-cd "$REPO_DIR"
-nix flake lock
+# flake.lock is committed and kept current by GitHub (.github/workflows/update.yml).
+[ -f "$REPO_DIR/flake.lock" ] || die "flake.lock missing; run the Update workflow on GitHub first"
 
 say "4/4 First switch (nix-darwin + home-manager + Homebrew)"
 # nix-darwin moves the stock /etc/zshrc and /etc/bashrc aside itself.
-# path: so the git-ignored flake.lock is the one that gets built.
-sudo "$NIX_BIN/nix" run nix-darwin/master#darwin-rebuild -- \
-  switch --flake "path:$REPO_DIR#$HOST"
-sudo chown "$EXPECTED_USER" "$REPO_DIR/flake.lock" || true
+# --inputs-from so darwin-rebuild comes from the nix-darwin that flake.lock pins.
+sudo "$NIX_BIN/nix" run --inputs-from "$REPO_DIR" nix-darwin#darwin-rebuild -- \
+  switch --flake "$REPO_DIR#$HOST"
 
 cat <<'EOF'
 
-Done. Open a new terminal window so the Nix shell hook loads.
+Done. Log out and back in once: keyboard, trackpad and menu bar settings apply
+at login, and FluidVoice first starts then.
 
-Still manual:
+Expect on first use:
+  - Docker Desktop asks you to accept its terms and for your password. Then set
+    its memory and disk limits: Docker Desktop > Settings > Resources
+  - The firewall asks whether to allow incoming connections, per app
+  - macOS lists the new background jobs under Login Items
+
+Still manual (see USER-GUIDE.md):
   - Privacy permissions (e.g. FluidVoice: Microphone + Accessibility)
   - Sign in to Zen, the App Store, iCloud and other accounts
   - Re-enter LeechBlock NG's block lists
-  - Install Xcode from the App Store and DaVinci Resolve from Blackmagic's site
-    if you need them (neither is managed here)
+  - SSH key for GitHub pushes; then turn on commit signing in home.nix
+  - Keyboard backlight (System Settings > Keyboard)
+  - Xcode (App Store) and DaVinci Resolve (Blackmagic's site), if needed
 EOF

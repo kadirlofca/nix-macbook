@@ -1,14 +1,42 @@
-{ pkgs, ... }:
+{ pkgs, user, host, repoUrl, ... }:
 let
+  # user and host come from flake.nix (specialArgs).
+  home = "/Users/${user}";
+  repo = "${home}/Projects/nix-macbook";
+
+  # Garbage collection, shared by the weekly job and the updater. Keeps the newest
+  # 3 generations of the system and of home-manager, and deletes the rest.
+  # --generations-only stops there (cheap, run after every update); without it the
+  # unreferenced store paths are collected too, duplicates hard-linked and
+  # Homebrew's cache cleared. Takes no lock itself: callers already hold one.
+  nixMacbookGc = pkgs.writeShellScriptBin "nix-macbook-gc" ''
+    export PATH=/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    nix-env -p /nix/var/nix/profiles/system --delete-generations +3
+    # home-manager keeps its profile in one of these, depending on the Nix setup.
+    for p in ${home}/.local/state/nix/profiles/home-manager \
+             /nix/var/nix/profiles/per-user/${user}/home-manager; do
+      if [ -e "$p" ]; then
+        /usr/bin/sudo -u ${user} -H /nix/var/nix/profiles/default/bin/nix-env -p "$p" --delete-generations +3
+      fi
+    done
+    [ "$1" = "--generations-only" ] && exit 0
+    nix-collect-garbage
+    nix store optimise
+    /usr/bin/sudo -u ${user} -H /opt/homebrew/bin/brew cleanup --prune=all
+    # Nix's download cache (flake inputs) is never pruned by Nix itself.
+    rm -rf /var/root/.cache/nix ${home}/.cache/nix
+  '';
+
   # The unattended updater. It lives in the system profile and the launchd job
   # points at its fixed path, so the job's plist never changes: a switch can no
   # longer reload (and kill) the job that is running it. UNTESTED.
   nixMacbookUpdate = pkgs.writeShellScriptBin "nix-macbook-update" ''
     export PATH=/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin
-    user=kadirlofca
-    repo=/Users/kadirlofca/Projects/nix-macbook
+    user=${user}
+    repo=${repo}
     stamp=/var/db/auto-update.last-success
-    note=/Users/kadirlofca/Desktop/NIX-UPDATE-FAILED.txt
+    # Read by new terminals (see home.nix); removed by the next successful run.
+    failed=/var/db/nix-macbook-update.failed
 
     # One run at a time (the daily job, `update`, and the weekly cleanup share it).
     if [ "$NIX_MACBOOK_LOCKED" != 1 ]; then
@@ -26,13 +54,18 @@ let
 
     as_user() { /usr/bin/sudo -u $user -H env PATH="$PATH" "$@"; }
 
-    # Notification (best effort) plus a visible file, in case notifications are off.
+    # On failure: a line every new terminal prints until the next success, and, for
+    # unattended runs (no terminal), an alert that stays on screen until dismissed.
+    # The alert outlives this job (AbandonProcessGroup below). UNTESTED.
     fail() {
       echo "FAILED: $1"
-      /bin/launchctl asuser "$(id -u $user)" /usr/bin/sudo -u $user \
-        /usr/bin/osascript -e "display notification \"$1\" with title \"nix-macbook\"" || true
-      printf '%s\n%s\nLog: /var/log/auto-update.log\n' "$1" "$(date)" > "$note"
-      chown $user "$note" 2>/dev/null || true
+      printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M')" "$1" > "$failed"
+      chmod 644 "$failed"
+      if [ ! -t 1 ]; then
+        /bin/launchctl asuser "$(id -u $user)" /usr/bin/sudo -u $user /usr/bin/osascript \
+          -e "display alert \"nix-macbook update failed\" message \"$1 Log: /var/log/auto-update.log\" as critical" \
+          >/dev/null 2>&1 &
+      fi
       exit 1
     }
 
@@ -48,10 +81,16 @@ let
     # the system half-activated.
     free_gb() { df -k /System/Volumes/Data | awk 'NR==2 { print int($4 / 1048576) }'; }
     if [ "$(free_gb)" -lt 20 ]; then
-      nix-collect-garbage --delete-older-than 30d
+      ${nixMacbookGc}/bin/nix-macbook-gc
       [ "$(free_gb)" -ge 20 ] || fail "Less than 20 GB free, update skipped."
     fi
 
+    # The repo always lives at $repo; clone it there if it is missing.
+    if [ ! -d "$repo/.git" ]; then
+      [ -e "$repo" ] && fail "$repo exists but is not a git clone."
+      as_user mkdir -p "$(dirname "$repo")"
+      as_user git clone --quiet ${repoUrl} "$repo" || fail "Cloning the repo to $repo failed."
+    fi
     cd "$repo" || fail "Repo not found at $repo."
 
     # Never build a half-edited or diverged repo.
@@ -65,40 +104,42 @@ let
       fi
     fi
 
-    # Update inputs as the repo owner so flake.lock stays user-owned.
-    as_user nix flake update || fail "nix flake update failed."
-
-    # path: so the (git-ignored) flake.lock is the one that gets built.
-    if darwin-rebuild switch --flake "path:$repo#kadir-macbook"; then
-      chown $user "$repo/flake.lock" 2>/dev/null || true
+    # No `nix flake update` here: GitHub updates the committed flake.lock daily and
+    # only after the new versions build (.github/workflows/update.yml), so this
+    # applies a set that is known to build. The pull above brought it in.
+    before=$(readlink /run/current-system)
+    if darwin-rebuild switch --flake "$repo#${host}"; then
       date +%s > "$stamp"
-      rm -f "$note"
+      # What changed, for the log.
+      nix store diff-closures "$before" /run/current-system || true
+      # Keep only the newest 3 generations; the weekly job frees the space.
+      ${nixMacbookGc}/bin/nix-macbook-gc --generations-only
+      rm -f "$failed"
       echo "update ok"
     else
-      chown $user "$repo/flake.lock" 2>/dev/null || true
       fail "Update failed to build or switch."
     fi
   '';
 in
 {
   nixpkgs.hostPlatform = "aarch64-darwin";
-  system.primaryUser = "kadirlofca";
+  system.primaryUser = user;
   system.stateVersion = 6;
 
   # Determinate Nix owns the install, the daemon and /etc/nix settings
   nix.enable = false;
 
-  networking.hostName = "kadir-macbook";
-  networking.localHostName = "kadir-macbook";
+  networking.hostName = host;
+  networking.localHostName = host;
 
-  users.users.kadirlofca = {
-    name = "kadirlofca";
-    home = "/Users/kadirlofca";
+  users.users.${user} = {
+    name = user;
+    inherit home;
   };
 
   security.pam.services.sudo_local.touchIdAuth = true;
 
-  environment.systemPackages = [ nixMacbookUpdate ];
+  environment.systemPackages = [ nixMacbookUpdate nixMacbookGc ];
 
   homebrew = {
     enable = true;
@@ -128,7 +169,7 @@ in
   system.defaults = {
     dock = {
       autohide = true;
-      autohide-delay = 0.001;
+      autohide-delay = 0.0; # appears as soon as the pointer reaches the edge
       orientation = "right";
       tilesize = 73;
       largesize = 16;
@@ -139,28 +180,42 @@ in
       show-recents = false;
       show-process-indicators = false;
       showhidden = true;
-      static-only = true;
+      static-only = true; # only open apps; nothing is ever pinned
+      persistent-apps = [ ]; # clear Apple's default pinned apps
+      persistent-others = [ ]; # and the Downloads stack
       mru-spaces = true;
       expose-group-apps = true;
     };
-    # Menu bar, mirroring this Mac's preferences read on 2026-11-27.
+    # Menu bar, mirroring this Mac (read 2026-12-17). Shown: clock, battery (no
+    # percentage), Control Center, Spotlight, and Sound only while in use. Hidden:
+    # Wi-Fi, Bluetooth, AirDrop, Focus, Now Playing, Voice Control, Siri and the
+    # input menu. The per-item choices live in the ByHost file, which nix-darwin's
+    # controlcenter.* options write under the wrong name (no hardware UUID), so
+    # they are set in postActivation below instead.
     menuExtraClock = {
       IsAnalog = false;
       ShowDayOfWeek = true;
       ShowDate = 0; # 0 = when space allows
       ShowSeconds = false;
-      ShowAMPM = false;
+      ShowAMPM = true;
       FlashDateSeparators = false;
     };
-    controlcenter = {
-      BatteryShowPercentage = false;
-      Bluetooth = false;
-      AirDrop = false;
+    CustomUserPreferences = {
+      "com.apple.controlcenter" = {
+        # Menu bar hides only in full screen.
+        # 0 never, 1 always, 2 in full screen only, 3 on the desktop only.
+        AutoHideMenuBarOption = 2;
+        "NSStatusItem VisibleCC Clock" = true;
+        "NSStatusItem VisibleCC Battery" = true;
+        "NSStatusItem VisibleCC BentoBox-0" = true; # the Control Center icon
+      };
+      "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = true;
+      "com.apple.Siri".StatusMenuVisible = false;
+      "com.apple.TextInputMenu".visible = false;
     };
-    CustomUserPreferences."com.apple.Siri".StatusMenuVisible = false;
     finder = {
       AppleShowAllExtensions = true;
-      AppleShowAllFiles = true;
+      AppleShowAllFiles = false; # hidden files stay hidden
       ShowPathbar = true;
       ShowStatusBar = false;
       FXPreferredViewStyle = "Nlsv"; # list view
@@ -177,7 +232,7 @@ in
       KeyRepeat = 2;
       InitialKeyRepeat = 15;
       ApplePressAndHoldEnabled = false;
-      _HIHideMenuBar = true; # menu bar auto-hide; also see AutoHideMenuBarOption
+      _HIHideMenuBar = false; # see AutoHideMenuBarOption below
 
       AppleInterfaceStyle = "Dark";
       AppleInterfaceStyleSwitchesAutomatically = false;
@@ -214,22 +269,40 @@ in
 
   networking.applicationFirewall.enable = true;
 
-  # Matches this Mac: display and computer sleep after 1 minute. The 02:00 updater
-  # therefore mostly runs on wake.
-  power.sleep = {
-    computer = 1;
-    display = 1;
-  };
+  # Sleep timers, as on this Mac (pmset -g custom, read 2026-12-17): the computer
+  # sleeps after 1 minute on battery and on power; the display after 2 minutes on
+  # battery and 10 on power. nix-darwin's power.sleep sets one value for both
+  # power sources, so this calls pmset directly at every switch.
+  system.activationScripts.postActivation.text = ''
+    /usr/bin/pmset -b sleep 1 displaysleep 2
+    /usr/bin/pmset -c sleep 1 displaysleep 10
 
-  # Self-updating: daily at 02:00. If the Mac was asleep, launchd runs it on wake;
+    # Menu bar items (see the menu bar comment above), in the ByHost file.
+    # 2 = show when active, 8 = don't show; this Mac's values.
+    # Takes effect at the next login (no ControlCenter restart, so the nightly
+    # switch doesn't flicker the menu bar).
+    menubar_as_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
+    menubar_item() { menubar_as_user defaults -currentHost write com.apple.controlcenter "$@"; }
+    menubar_item BatteryShowPercentage -bool false
+    menubar_item Sound -int 2
+    for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl; do
+      menubar_item "$item" -int 8
+      # This Mac has no "visible" key for hidden items; drop any a fresh Mac has.
+      menubar_as_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC $item" 2>/dev/null || true
+    done
+    menubar_as_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Sound" 2>/dev/null || true
+  '';
+
+  # Self-updating: daily at 19:00. If the Mac was asleep, launchd runs it on wake;
   # if it was off, the next day's run catches up. The work is in nix-macbook-update
-  # above (network wait, repo checks, disk check, flake update, switch, failure
-  # notification plus a note on the Desktop). The job's definition is fixed on
+  # above (network wait, repo checks, disk check, pull, switch, failure
+  # alert plus a line in new terminals). The job's definition is fixed on
   # purpose. No RunAtLoad: a switch that reloaded it would start a second switch.
   launchd.daemons.auto-update = {
     command = "/run/current-system/sw/bin/nix-macbook-update";
     serviceConfig = {
-      StartCalendarInterval = [{ Hour = 2; Minute = 0; }];
+      StartCalendarInterval = [{ Hour = 19; Minute = 0; }];
+      AbandonProcessGroup = true; # let the failure alert stay after the job exits
       StandardOutPath = "/var/log/auto-update.log";
       StandardErrorPath = "/var/log/auto-update.log";
     };
@@ -237,20 +310,12 @@ in
 
   # Weekly cleanup, Sunday 03:00 (on wake if asleep). nix-darwin's nix.gc needs
   # nix.enable, which is off for Determinate. Waits (up to 1 h) for a running update.
-  # Deletes generations older than 30 days for root and for your user (home-manager
-  # keeps its profile under ~/.local/state), collects unreferenced store paths,
-  # hard-links duplicates, and clears Homebrew's cache. Project dev shells stay
-  # while their project folder exists.
+  # The work is in nix-macbook-gc above: keep the newest 3 system and
+  # home-manager generations, collect unreferenced store paths, hard-link
+  # duplicates, clear Homebrew's cache. Project dev shells stay while their
+  # project folder exists. Fixed path, like the updater, so the plist never changes.
   launchd.daemons.nix-gc = {
-    script = ''
-      /usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /bin/sh -c '
-        nix=/nix/var/nix/profiles/default/bin
-        $nix/nix-collect-garbage --delete-older-than 30d
-        /usr/bin/sudo -u kadirlofca -H $nix/nix-collect-garbage --delete-older-than 30d
-        $nix/nix store optimise
-        /usr/bin/sudo -u kadirlofca -H /opt/homebrew/bin/brew cleanup --prune=all
-      '
-    '';
+    command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /run/current-system/sw/bin/nix-macbook-gc";
     serviceConfig = {
       StartCalendarInterval = [{ Weekday = 0; Hour = 3; Minute = 0; }];
       StandardOutPath = "/var/log/nix-gc.log";
@@ -276,6 +341,6 @@ in
     useUserPackages = true;
     backupFileExtension = "backup";
     overwriteBackup = true; # a stale .backup must not abort every nightly switch
-    users.kadirlofca = import ./home.nix;
+    users.${user} = import ./home.nix;
   };
 }

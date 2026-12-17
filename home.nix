@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ config, pkgs, ... }: {
   home.stateVersion = "26.05";
 
   # Toolchains live in per-project flakes (loaded by direnv), not here.
@@ -7,18 +7,44 @@
   # direnv's hooks need home-manager to manage the shell
   programs.zsh = {
     enable = true;
-    # Runs the same updater as the daily job (repo checks, flake update, switch),
-    # right now and under the same lock. flake.lock is not committed on purpose.
+    # Runs the same updater as the daily job (repo checks, pull, switch), right
+    # now and under the same lock.
     shellAliases.update = "sudo nix-macbook-update --now";
+    # Shown in every new terminal while the last update has failed.
+    initContent = ''
+      if [[ -r /var/db/nix-macbook-update.failed ]]; then
+        print -P "%F{red}nix-macbook: last update failed:%f $(< /var/db/nix-macbook-update.failed)"
+        print "  Log: /var/log/auto-update.log   Retry: update"
+      fi
+    '';
   };
 
   programs.git = {
     enable = true;
-    settings.user = {
-      name = "Kadir Lofca";
-      email = "kadirlofca@outlook.com";
+    settings = {
+      user = {
+        name = "Kadir Lofca";
+        email = "kadirlofca@outlook.com";
+      };
+      init.defaultBranch = "main";
+      pull.rebase = true;
+      rebase.autoStash = true;
+      push.autoSetupRemote = true;
+      fetch.prune = true;
+      diff.algorithm = "histogram";
+      merge.conflictStyle = "zdiff3";
+      # Clone and fetch GitHub over HTTPS (no key needed, which the unattended
+      # updater relies on), push over SSH. SSH keys are set up by hand.
+      url."git@github.com:".pushInsteadOf = "https://github.com/";
     };
-    ignores = [ ".DS_Store" ];
+    # Commit signing with your SSH key, ready but off: once the key exists, set
+    # signByDefault = true.
+    signing = {
+      format = "ssh";
+      key = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
+      signByDefault = false;
+    };
+    ignores = [ ".DS_Store" ".direnv/" ];
   };
 
   # programs.desktoppr is on home-manager master; its options live under `settings`
@@ -58,8 +84,19 @@
         "extensions.formautofill.addresses.enabled" = false;
         "extensions.formautofill.creditCards.enabled" = false;
         "findbar.highlightAll" = true;
+        # Clear form history (what you typed into fields before) when Zen closes,
+        # and nothing else. sanitizeOnShutdown turns clearing on; Firefox's
+        # defaults would then also clear history, cookies (signing you out) and
+        # cache, so those are kept explicitly. Names checked in Firefox's
+        # browser/app/profile/firefox.js on 2026-12-17.
         "privacy.history.custom" = true;
+        "privacy.sanitize.sanitizeOnShutdown" = true;
         "privacy.clearOnShutdown_v2.formdata" = true;
+        "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads" = false;
+        "privacy.clearOnShutdown_v2.historyFormDataAndDownloads" = false; # older name
+        "privacy.clearOnShutdown_v2.cookiesAndStorage" = false;
+        "privacy.clearOnShutdown_v2.cache" = false;
+        "privacy.clearOnShutdown_v2.siteSettings" = false;
         "sidebar.visibility" = "hide-launcher";
         "zen.glance.enabled" = false;
         "zen.swipe.is-fast-swipe" = false;
@@ -92,7 +129,6 @@
 
       spaces = {
         Personal = {
-          id = "{3f7dc801-b109-4913-b92a-892ebf2c958f}";
           position = 1000;
           icon = "chrome://browser/skin/zen-icons/selectable/star-1.svg";
           container = 1;

@@ -1,0 +1,38 @@
+# Daily: update every flake input to its newest version, build the result, and
+# commit the new flake.lock to main only if it built. The Mac's 19:00 update then
+# pulls a set of versions that is known to build. If the build fails, nothing is
+# committed and the Mac stays on the last good set; GitHub emails the failure.
+name: Update
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # 13:00 New York (14:00 in summer), before the Mac's 19:00
+  workflow_dispatch: # also creates the first flake.lock
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+
+jobs:
+  update:
+    runs-on: macos-latest # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - name: Update all inputs
+        run: nix flake update
+      - name: Build the updated system
+        run: nix build --print-build-logs
+      - name: Commit flake.lock
+        run: |
+          git add flake.lock
+          if git diff --cached --quiet; then
+            echo "Already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "flake.lock: update inputs"
+          git push

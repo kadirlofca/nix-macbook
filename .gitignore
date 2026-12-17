@@ -1,3 +1,4 @@
-# Versions are intentionally not pinned: every `update` and every fresh clone
-# resolves all inputs to the newest commits.
-flake.lock
+# Left by `darwin-rebuild build` and `nix build`. Untracked files would make the
+# repo look edited, and the nightly update skips an edited repo.
+result
+result-*

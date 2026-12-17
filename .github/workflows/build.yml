@@ -1,0 +1,18 @@
+# Builds the whole system on a Mac for every push and pull request, so a broken
+# config shows up here instead of in the Mac's 19:00 update. Free: standard
+# GitHub-hosted runners cost nothing in public repositories.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - run: nix build --print-build-logs

@@ -1,0 +1,40 @@
+# User guide
+
+How this Mac behaves day to day. Setup is in [README.md](README.md).
+
+## Updates
+- GitHub updates `flake.lock` every day at 13:00 New York time, only if the new
+  versions build. At 19:00 (or on wake) the Mac pulls and applies it. `update`
+  does the Mac's part right now.
+- If GitHub's update fails, you get an email and the Mac stays on the last good
+  versions.
+- If it fails, an alert stays on screen and every new terminal shows a red line
+  until the next update succeeds. Log: `/var/log/auto-update.log`.
+- Updates are skipped while the repo has uncommitted changes. Commit or stash.
+- Commits you have not pushed yet are applied too.
+
+## Changing things
+- Edit the `.nix` files, then apply:
+  `sudo darwin-rebuild switch --flake ~/Projects/nix-macbook#kadir-macbook`
+- New files are invisible to that command until you `git add` them.
+- Don't edit `flake.lock` by hand; GitHub keeps it current.
+- Apps: add the cask to `homebrew.casks` in `darwin.nix`. Anything installed
+  with `brew install` is removed at the next apply (its data is kept).
+- Every apply also upgrades Homebrew apps that do not update themselves.
+- Close Zen before applying, or its containers and spaces are skipped.
+
+## Undoing
+- `sudo darwin-rebuild --rollback` goes back one version. Only the last 3 are
+  kept, Homebrew apps are not rolled back, and the next update moves forward again.
+- Every version of `flake.lock` that ever ran is in git history.
+- `darwin-version` shows the commit the running system was built from.
+
+## Where things are
+- Repo: always `~/Projects/nix-macbook`. If it is missing, the updater clones it.
+- Cleanup: Sundays at 03:00 (old versions, caches). Log: `/var/log/nix-gc.log`.
+- Git fetches GitHub over HTTPS and pushes over SSH.
+
+## Not managed
+Privacy permissions, sign-ins, LeechBlock block lists, Zen pinned tabs, SSH keys,
+keyboard backlight, Docker's memory and disk limits, Control Center layout,
+Xcode, DaVinci Resolve.

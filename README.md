@@ -3,8 +3,9 @@
 Reproducible macOS setup for an Apple Silicon MacBook: nix-darwin, home-manager
 and nix-homebrew on Determinate Nix.
 
-> **Status: untested.** Nothing here has been built or run yet. Expect to fix
-> option names on the first `darwin-rebuild build`.
+> **Status: evaluates, not yet built on a Mac.** The whole config was evaluated
+> without errors or warnings (2026-12-17, in a Linux container). The first real
+> build happens in the GitHub Build workflow or on the first `bootstrap.sh` run.
 
 ## Fresh Mac
 
@@ -15,44 +16,51 @@ curl -fsSL https://raw.githubusercontent.com/kadirlofca/nix-macbook/main/bootstr
 ```
 
 It installs the Xcode command line tools and Determinate Nix, clones this repo
-to `~/Projects/nix-macbook`, and runs the first `darwin-rebuild switch`.
+to `~/Projects/nix-macbook` (the only location the updater uses), and runs the
+first `darwin-rebuild switch`. Its closing message lists the few manual steps.
 
-## Day to day
+## How updates work
 
-The Mac updates itself: a daily launchd job (02:00, or on wake) runs
-`nix-macbook-update`. It waits for the network, checks there is at least 20 GB
-free and that the repo is clean and in step with GitHub, updates every flake
-input and switches. A failure shows a notification and leaves
-`NIX-UPDATE-FAILED.txt` on the Desktop. Log: `/var/log/auto-update.log`.
-Commit or stash your own edits, or the update is skipped.
+1. **GitHub, daily at 13:00 New York time** (`.github/workflows/update.yml`):
+   updates every input to its newest version, builds the whole system on a Mac
+   runner, and commits the new `flake.lock` only if the build succeeds.
+2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
+   It never resolves versions itself, so it only gets versions that built.
 
-Versions are not pinned (`flake.lock` is git-ignored). To update right now,
-including apps:
+Every push is also built by `.github/workflows/build.yml`. Both run free on
+GitHub's standard runners because the repo is public.
 
-```sh
-update   # sudo nix-macbook-update --now
-```
-
-To apply only your own edits without updating:
+A failed Mac update shows an alert and a red line in every new terminal until the
+next success. Log: `/var/log/auto-update.log`. A failed GitHub update is emailed
+to you, and the Mac stays on the last good versions.
 
 ```sh
-cd ~/Projects/nix-macbook
-sudo darwin-rebuild switch --flake .#kadir-macbook
+update   # run the Mac's update right now: sudo nix-macbook-update --now
 ```
+
+To apply your own edits (commit or stash them afterwards, or the nightly update
+is skipped):
+
+```sh
+sudo darwin-rebuild switch --flake ~/Projects/nix-macbook#kadir-macbook
+```
+
+Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 
 ## Layout
 
 | File | Owns |
 |---|---|
-| `flake.nix` | Inputs (rolling: nixpkgs-unstable, nix-darwin and home-manager master), host definition, Homebrew taps |
-| `darwin.nix` | System settings (Dock, Finder, menu bar, keyboard), Homebrew casks |
+| `flake.nix` | Inputs, the shared `user`/`host`/`repoUrl` values, host definition, Homebrew taps |
+| `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
+| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, update and cleanup jobs |
 | `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
+| `.github/workflows/` | Daily input update (`update.yml`) and build check (`build.yml`) |
+| `USER-GUIDE.md` | Day-to-day behaviour and gotchas |
 
 ## Not managed
 
-Privacy permissions, account sign-ins (App Store, Zen, iCloud), extension
-settings such as LeechBlock block lists, Zen pinned tabs, Xcode, and DaVinci
-Resolve (it has no Homebrew cask). `homebrew.onActivation.cleanup = "uninstall"`
-removes any Homebrew app or formula not declared in `darwin.nix`, but keeps its
-data.
+Privacy permissions, account sign-ins (App Store, Zen, iCloud), LeechBlock block
+lists, Zen pinned tabs, SSH keys, keyboard backlight, Docker's resource limits,
+the Control Center layout, Xcode, and DaVinci Resolve (no Homebrew cask).

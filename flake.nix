@@ -24,17 +24,33 @@
   };
 
   outputs = inputs@{ self, nixpkgs, nix-darwin, home-manager, nix-homebrew
-                   , homebrew-core, homebrew-cask, zen-browser, ... }: {
-    darwinConfigurations."kadir-macbook" = nix-darwin.lib.darwinSystem {
+                   , homebrew-core, homebrew-cask, zen-browser, ... }:
+  let
+    # The values used everywhere else. bootstrap.sh repeats them, because it
+    # runs before Nix exists; keep them in step.
+    user = "kadirlofca";
+    host = "kadir-macbook";
+    # Fetched over HTTPS so the unattended updater needs no SSH key; pushes go
+    # over SSH (url.pushInsteadOf in home.nix).
+    repoUrl = "https://github.com/kadirlofca/nix-macbook.git";
+  in {
+    # What CI builds (`nix build`): the whole system, without activating it.
+    packages.aarch64-darwin.default = self.darwinConfigurations.${host}.system;
+
+    darwinConfigurations.${host} = nix-darwin.lib.darwinSystem {
+      # Passed to every module as arguments (darwin.nix takes them).
+      specialArgs = { inherit user host repoUrl; };
       modules = [
         ./darwin.nix
+        # Records the commit each system was built from (darwin-version shows it).
+        { system.configurationRevision = self.rev or self.dirtyRev or null; }
         home-manager.darwinModules.home-manager
         { home-manager.sharedModules = [ zen-browser.homeModules.beta ]; }
         nix-homebrew.darwinModules.nix-homebrew
         ({ config, ... }: {
           nix-homebrew = {
             enable = true;
-            user = "kadirlofca";
+            inherit user;
             taps = {
               "homebrew/homebrew-core" = homebrew-core;
               "homebrew/homebrew-cask" = homebrew-cask;
