@@ -6,8 +6,17 @@ name: Build
 on:
   push:
     branches: [main]
+    # Docs-only changes don't change the system; skip the Mac queue.
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
+
+# A newer push to the same branch cancels an older build that is still queued
+# or running: only the newest commit matters, and macOS runners are scarce.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
