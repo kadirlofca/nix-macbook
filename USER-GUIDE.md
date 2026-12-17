@@ -34,6 +34,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - Repo: always `~/Projects/nix-macbook`. If it is missing, the updater clones it.
 - Cleanup: Sundays at 03:00 (old versions, caches). Log: `/var/log/nix-gc.log`.
 - Git fetches GitHub over HTTPS and pushes over SSH.
+- Zen is set as the default browser once, on the first setup (macOS asks you to
+  confirm). After that the config leaves your choice alone.
 - Ghostty opens `.command`/`.tool` scripts and executables, as Terminal did.
   Apps with their own "open terminal" setting must be pointed at it by hand.
 

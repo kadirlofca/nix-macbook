@@ -66,6 +66,7 @@ Done. Log out and back in once: keyboard, trackpad and menu bar settings apply
 at login, and FluidVoice first starts then.
 
 Expect on first use:
+  - macOS asks whether to make Zen your default browser: choose Zen
   - Docker Desktop asks you to accept its terms and for your password. Then set
     its memory and disk limits: Docker Desktop > Settings > Resources
   - The firewall asks whether to allow incoming connections, per app

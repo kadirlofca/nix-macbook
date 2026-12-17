@@ -1,4 +1,4 @@
-{ pkgs, user, host, repoUrl, ... }:
+{ lib, pkgs, user, host, repoUrl, ... }:
 let
   # user and host come from flake.nix (specialArgs).
   home = "/Users/${user}";
@@ -276,7 +276,9 @@ in
   # sleeps after 1 minute on battery and on power; the display after 2 minutes on
   # battery and 10 on power. nix-darwin's power.sleep sets one value for both
   # power sources, so this calls pmset directly at every switch.
-  system.activationScripts.postActivation.text = ''
+  # mkAfter: runs after home-manager's activation (also in postActivation), so
+  # Zen.app exists when the default browser is set below.
+  system.activationScripts.postActivation.text = lib.mkAfter ''
     /usr/bin/pmset -b sleep 1 displaysleep 2
     /usr/bin/pmset -c sleep 1 displaysleep 10
 
@@ -305,6 +307,19 @@ in
       for type in .command .tool public.unix-executable; do
         as_primary_user ${pkgs.duti}/bin/duti -s com.mitchellh.ghostty "$type" all || true
       done
+    fi
+
+    # Zen as the default browser, once. macOS asks you to confirm the http/https
+    # change (it always does, by design), so this runs only on the first switch
+    # that finds Zen, leaves a marker, and never overrides a later choice of yours.
+    marker=/var/db/nix-macbook.default-browser-set
+    zen=$(ls -d "${home}/Applications/Home Manager Apps"/Zen*.app 2>/dev/null | head -n 1)
+    if [ ! -e "$marker" ] && [ -n "$zen" ]; then
+      as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen"
+      for type in http https public.html public.xhtml .html .htm; do
+        as_primary_user ${pkgs.duti}/bin/duti -s app.zen-browser.zen "$type" all || true
+      done
+      touch "$marker"
     fi
   '';
 
