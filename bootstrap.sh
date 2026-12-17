@@ -56,8 +56,9 @@ fi
 
 say "4/4 First switch (nix-darwin + home-manager + Homebrew)"
 # nix-darwin moves the stock /etc/zshrc and /etc/bashrc aside itself.
-# --inputs-from so darwin-rebuild comes from the nix-darwin that flake.lock pins.
-sudo "$NIX_BIN/nix" run --inputs-from "$REPO_DIR" nix-darwin#darwin-rebuild -- \
+# darwin-rebuild comes from this repo's flake, so everything (nix-darwin and the
+# nixpkgs it is built with) is the version flake.lock pins.
+sudo "$NIX_BIN/nix" run "$REPO_DIR#darwin-rebuild" -- \
   switch --flake "$REPO_DIR#$HOST"
 
 cat <<'EOF'

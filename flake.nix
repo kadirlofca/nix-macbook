@@ -36,6 +36,10 @@
   in {
     # What CI builds (`nix build`): the whole system, without activating it.
     packages.aarch64-darwin.default = self.darwinConfigurations.${host}.system;
+    # nix-darwin's darwin-rebuild, built from this flake's pinned inputs (its
+    # nixpkgs follows ours). bootstrap.sh runs it for the first switch; running
+    # `nix-darwin#darwin-rebuild` directly would fetch nix-darwin's own nixpkgs.
+    packages.aarch64-darwin.darwin-rebuild = nix-darwin.packages.aarch64-darwin.darwin-rebuild;
 
     darwinConfigurations.${host} = nix-darwin.lib.darwinSystem {
       # Passed to every module as arguments (darwin.nix takes them).
