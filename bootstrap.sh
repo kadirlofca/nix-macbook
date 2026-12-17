@@ -78,7 +78,6 @@ Still manual (see USER-GUIDE.md):
   - Sign in to Zen, the App Store, iCloud and other accounts
   - Re-enter LeechBlock NG's block lists
   - SSH key for GitHub pushes; then turn on commit signing in home.nix
-  - Battery > Options: turn on "Optimize video streaming while on battery"
   - Location Services on (and System Services > Setting time zone), so Night
     Shift can follow sunset
   - Xcode (App Store) and DaVinci Resolve (Blackmagic's site), if needed

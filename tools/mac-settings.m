@@ -1,10 +1,13 @@
 // mac-settings: applies Mac settings that have no preferences file, through the
 // private frameworks System Settings itself uses. Run as the logged-in user.
 //
-//   mac-settings [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
+//   mac-settings [--display-auto 0|1]
+//                [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
 //                [--night-shift off|sunset] [--night-shift-strength 0-1]
 //                [--charge-limit off|80-100]
 //
+// display:     DisplayServices ambient light compensation ("Automatically
+//              adjust brightness") on the built-in display
 // keyboard:    CoreBrightness KeyboardBrightnessClient (auto-adjust in low light,
 //              seconds of inactivity before the backlight turns off)
 // night shift: CoreBrightness CBBlueLightClient (schedule, colour temperature)
@@ -14,6 +17,7 @@
 // any macOS update; then this prints an error and exits non-zero, and nothing
 // else is affected.
 #import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <objc/message.h>
 #import <dlfcn.h>
 
@@ -48,6 +52,29 @@ static id instance(NSString *framework, NSString *className) {
     return nil;
   }
   return cls;
+}
+
+static void displayAuto(int enable) {
+  void *ds = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_NOW);
+  int (*has)(CGDirectDisplayID) = ds ? dlsym(ds, "DisplayServicesHasAmbientLightCompensation") : NULL;
+  int (*get)(CGDirectDisplayID, bool *) = ds ? dlsym(ds, "DisplayServicesAmbientLightCompensationEnabled") : NULL;
+  int (*set)(CGDirectDisplayID, bool) = ds ? dlsym(ds, "DisplayServicesEnableAmbientLightCompensation") : NULL;
+  if (!has || !get || !set) { fail(@"cannot load DisplayServices"); return; }
+  CGDirectDisplayID displays[16];
+  uint32_t count = 0;
+  CGGetOnlineDisplayList(16, displays, &count);
+  int found = 0;
+  for (uint32_t i = 0; i < count; i++) {
+    if (!CGDisplayIsBuiltin(displays[i]) || !has(displays[i])) continue;
+    found++;
+    if (set(displays[i], enable == 1) != 0) fail(@"display: setting auto-brightness failed");
+    usleep(300000);
+    bool now = false;
+    get(displays[i], &now);
+    printf("display %u: auto-brightness=%d\n", displays[i], now);
+  }
+  // Lid closed with an external display: nothing to set now; next login retries.
+  if (!found) printf("display: built-in display not active, skipped\n");
 }
 
 static void keyboard(int autoAdjust, double idleDim) {
@@ -112,13 +139,14 @@ static void chargeLimit(long limit) { // 0 = off
 
 int main(int argc, char **argv) {
   @autoreleasepool {
-    int kbAuto = -1, nsMode = -1;
+    int dispAuto = -1, kbAuto = -1, nsMode = -1;
     double kbIdle = -1;
     float nsStrength = -1;
     long limit = -1;
     for (int i = 1; i + 1 < argc; i += 2) {
       NSString *k = @(argv[i]), *v = @(argv[i + 1]);
-      if ([k isEqual:@"--keyboard-auto"]) kbAuto = v.intValue ? 1 : 0;
+      if ([k isEqual:@"--display-auto"]) dispAuto = v.intValue ? 1 : 0;
+      else if ([k isEqual:@"--keyboard-auto"]) kbAuto = v.intValue ? 1 : 0;
       else if ([k isEqual:@"--keyboard-idle-dim"]) kbIdle = v.doubleValue;
       else if ([k isEqual:@"--night-shift"]) nsMode = [v isEqual:@"sunset"] ? 1 : 0;
       else if ([k isEqual:@"--night-shift-strength"]) nsStrength = v.floatValue;
@@ -129,6 +157,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "mac-settings: --charge-limit must be off or 80-100 in steps of 5\n");
       return 2;
     }
+    if (dispAuto >= 0) displayAuto(dispAuto);
     if (kbAuto >= 0 || kbIdle >= 0) keyboard(kbAuto, kbIdle);
     if (nsMode >= 0 || nsStrength >= 0) nightShift(nsMode, nsStrength);
     if (limit >= 0) chargeLimit(limit);

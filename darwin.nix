@@ -33,7 +33,7 @@ let
   # limit. See tools/mac-settings.m and the agent near the end.
   macSettings = pkgs.runCommandCC "mac-settings" { } ''
     mkdir -p $out/bin
-    $CC -Wall -fobjc-arc -framework Foundation \
+    $CC -Wall -fobjc-arc -framework Foundation -framework CoreGraphics \
       -o $out/bin/mac-settings ${./tools/mac-settings.m}
   '';
 
@@ -308,9 +308,16 @@ in
     as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Sound" 2>/dev/null || true
     as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Siri" 2>/dev/null || true
 
-    # Battery: don't dim the display on battery. ("Optimize video streaming while
-    # on battery" can only be changed by Apple's own apps: set it by hand.)
+    # Spotlight's menu bar icon is Spotlight's own setting on macOS 26.
+    as_primary_user defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
+
+    # Battery: don't dim the display on battery; optimize video streaming on
+    # battery (System Settings > Battery > Options). The second is a system-wide
+    # preference; the notification tells running apps it changed.
     /usr/bin/pmset -b lessbright 0
+    defaults write /Library/Preferences/.GlobalPreferences \
+      com.apple.coremedia.optimizeVideoStreamingOnBattery -bool true
+    /usr/bin/notifyutil -p com.apple.coremedia.optimizeVideoStreamingOnBattery
 
     # Ghostty opens what Terminal opens by default: .command and .tool scripts
     # and executables. Not folders or .sh files (Ghostty can claim those too, but
@@ -385,13 +392,14 @@ in
     serviceConfig.RunAtLoad = true;
   };
 
-  # Keyboard backlight, Night Shift and charge limit, at every login and whenever
-  # a switch changes these values. Keyboard: adjust to low light, off after 5 s
+  # Display, keyboard backlight, Night Shift and charge limit, at every login and
+  # whenever a switch changes these values. Display: no automatic brightness.
+  # Keyboard: adjust to low light, off after 5 s
   # without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Output: /tmp/mac-settings.log.
   launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85";
+    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85";
     serviceConfig = {
       RunAtLoad = true;
       StandardOutPath = "/tmp/mac-settings.log";
