@@ -319,10 +319,17 @@ in
     done
     if [ ! -e "$marker" ] && [ -n "$zen" ]; then
       as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen"
-      for type in http https public.html public.xhtml .html .htm; do
+      # URL schemes take no role argument (with one, duti reads them as file types
+      # and fails with error -50); file types need one.
+      browser_ok=1
+      for scheme in http https; do
+        as_primary_user ${pkgs.duti}/bin/duti -s app.zen-browser.zen "$scheme" || browser_ok=0
+      done
+      for type in public.html public.xhtml .html .htm; do
         as_primary_user ${pkgs.duti}/bin/duti -s app.zen-browser.zen "$type" all || true
       done
-      touch "$marker"
+      # Only a successful run is final; otherwise the next switch tries again.
+      if [ "$browser_ok" = 1 ]; then touch "$marker"; fi
     fi
   '';
 
