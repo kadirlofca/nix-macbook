@@ -313,7 +313,10 @@ in
     # change (it always does, by design), so this runs only on the first switch
     # that finds Zen, leaves a marker, and never overrides a later choice of yours.
     marker=/var/db/nix-macbook.default-browser-set
-    zen=$(ls -d "${home}/Applications/Home Manager Apps"/Zen*.app 2>/dev/null | head -n 1)
+    zen=
+    for app in "${home}/Applications/Home Manager Apps"/Zen*.app; do
+      if [ -d "$app" ]; then zen=$app; break; fi
+    done
     if [ ! -e "$marker" ] && [ -n "$zen" ]; then
       as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen"
       for type in http https public.html public.xhtml .html .htm; do
