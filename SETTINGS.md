@@ -1,0 +1,217 @@
+# Everything this config sets
+
+A folder-style map of every setting, grouped the way System Settings and the
+Mac are organized. The file that sets each group is in brackets. Values that
+copy the old Mac are marked *(old Mac)*.
+
+```
+kadir-macbook
+│
+├── System
+│   ├── Computer name ........................ kadir-macbook                [darwin.nix]
+│   ├── Platform ............................. Apple Silicon (aarch64-darwin)
+│   ├── Primary user ......................... kadirlofca
+│   ├── Nix .................................. Determinate Nix (nix-darwin leaves it alone)
+│   └── sudo ................................. Touch ID
+│
+├── System Settings
+│   │
+│   ├── Appearance
+│   │   ├── Mode ............................. Dark (never switches automatically)
+│   │   └── Desktop picture .................. solid black                    [home.nix]
+│   │
+│   ├── Control Center / Menu bar
+│   │   ├── Auto-hide menu bar ............... in full screen only
+│   │   ├── Clock ............................ day of week, date when space allows,
+│   │   │                                      12-hour with AM/PM, no seconds, digital
+│   │   ├── Shown
+│   │   │   ├── Clock
+│   │   │   ├── Battery (no percentage)
+│   │   │   ├── Control Center
+│   │   │   └── Sound (only while in use)
+│   │   └── Hidden
+│   │       ├── Spotlight
+│   │       ├── Siri
+│   │       ├── Wi-Fi
+│   │       ├── Bluetooth
+│   │       ├── AirDrop
+│   │       ├── Focus
+│   │       ├── Now Playing
+│   │       ├── Voice Control
+│   │       └── Input menu (keyboard language)
+│   │
+│   ├── Desktop & Dock
+│   │   ├── Dock
+│   │   │   ├── Position ..................... right
+│   │   │   ├── Auto-hide .................... on, no delay
+│   │   │   ├── Size ......................... 73
+│   │   │   ├── Magnification ................ off
+│   │   │   ├── Minimize effect .............. Genie
+│   │   │   ├── Minimize into app icon ....... on
+│   │   │   ├── Opening animation ............ off
+│   │   │   ├── Open-app dots ................ off
+│   │   │   ├── Hidden apps .................. shown translucent
+│   │   │   ├── Pinned apps .................. none (only open apps appear)
+│   │   │   ├── Downloads stack .............. removed
+│   │   │   └── Recent apps .................. off
+│   │   ├── Windows
+│   │   │   ├── Stage Manager ................ off
+│   │   │   ├── Click wallpaper to show desktop  off (Stage Manager only)
+│   │   │   ├── Drag to screen edge to tile .. on
+│   │   │   └── Gaps between tiled windows ... off
+│   │   ├── Mission Control
+│   │   │   ├── Rearrange Spaces by use ...... on
+│   │   │   └── Group windows by app ......... on
+│   │   └── Default web browser .............. Zen (set once; macOS asks to confirm)
+│   │
+│   ├── Displays
+│   │   ├── Automatically adjust brightness .. off      [tools/mac-settings.m]
+│   │   └── Night Shift ...................... Sunset to Sunrise, warmth 50%
+│   │                                          (needs Location Services)
+│   │
+│   ├── Battery
+│   │   ├── Charge limit ..................... 85%       [tools/mac-settings.m]
+│   │   └── Options
+│   │       ├── Slightly dim the display on battery ...... off
+│   │       └── Optimize video streaming on battery ...... on
+│   │
+│   ├── Lock Screen / Energy (sleep timers) .. (old Mac)
+│   │   ├── On battery ....................... display off after 2 min, Mac sleeps after 1 min
+│   │   └── On power adapter ................. display off after 10 min, Mac sleeps after 1 min
+│   │
+│   ├── Keyboard
+│   │   ├── Key repeat rate .................. fast (2)
+│   │   ├── Delay until repeat ............... short (15)
+│   │   ├── Press and hold for accents ....... off (holding a key repeats it)
+│   │   ├── Backlight in low light ........... adjusts automatically  [tools/mac-settings.m]
+│   │   ├── Backlight off after .............. 5 seconds of inactivity
+│   │   └── Text input
+│   │       ├── Auto-capitalize .............. off
+│   │       ├── Double space for period ...... off
+│   │       ├── Auto-correct spelling ........ off
+│   │       ├── Smart quotes ................. off
+│   │       ├── Smart dashes ................. off
+│   │       └── Inline predictions ........... off
+│   │
+│   ├── Trackpad
+│   │   ├── Tracking speed ................... 6 of 10
+│   │   ├── Click feedback ................... Light
+│   │   ├── Tap to click ..................... off
+│   │   ├── Secondary click .................. two-finger click
+│   │   ├── Three-finger drag ................ off
+│   │   └── Natural scrolling ................ on
+│   │
+│   ├── Network
+│   │   └── Firewall ......................... on
+│   │
+│   └── General
+│       └── Software Update
+│           └── Install macOS updates automatically .. on
+│
+├── Finder
+│   ├── File name extensions ................. always shown
+│   ├── Warn before changing an extension .... on
+│   ├── Hidden files ......................... hidden
+│   ├── Default view ......................... list
+│   ├── Folders first when sorting ........... on
+│   ├── Path bar ............................. shown
+│   ├── Status bar ........................... hidden
+│   ├── Empty Trash after 30 days ............ on
+│   └── Desktop icons for drives ............. none (internal, external, removable, servers)
+│
+├── Default apps                                                          [darwin.nix]
+│   ├── Terminal: Ghostty .................... .command, .tool, executables
+│   └── Browser: Zen ......................... http, https, .html, .htm (once)
+│
+├── Apps
+│   ├── Homebrew (upgraded at every switch; apps removed from the list are
+│   │   uninstalled, their data kept)                                     [darwin.nix]
+│   │   ├── Affinity
+│   │   ├── Blender
+│   │   ├── Claude Code (`claude`)
+│   │   ├── Discord
+│   │   ├── Docker Desktop
+│   │   ├── FluidVoice (opens at login)
+│   │   ├── Ghostty
+│   │   ├── Obsidian
+│   │   ├── WhatsApp
+│   │   └── Yubico Authenticator
+│   │
+│   └── Zen Browser                                                       [home.nix]
+│       ├── Install .......................... Nix, Apple signature kept
+│       ├── Extensions (forced)
+│       │   ├── AdBlocker for YouTube
+│       │   └── LeechBlock NG
+│       ├── Mod .............................. Left close button
+│       ├── Search engine .................... DuckDuckGo
+│       ├── Containers
+│       │   ├── Personal (blue, fingerprint)
+│       │   ├── Work (orange, briefcase)
+│       │   ├── Banking (green, dollar)
+│       │   ├── Shopping (pink, cart)
+│       │   └── DC (red, fence)
+│       ├── Spaces
+│       │   └── Personal (Personal container, dark grey gradient)
+│       ├── On close ......................... clears form history only
+│       │                                      (keeps history, cookies, cache)
+│       └── Preferences
+│           ├── Default-browser check ........ off
+│           ├── Warn on ⌘Q ................... off
+│           ├── Autofill addresses and cards . off
+│           ├── Find highlights all matches .. on
+│           ├── Sidebar launcher ............. hidden
+│           ├── Glance ....................... off
+│           ├── Fast swipe ................... off
+│           ├── New-tab button in tab list ... hidden
+│           ├── Compact mode at startup ...... on
+│           └── Theme ........................ follows the system
+│
+├── Terminal and developer tools                                          [home.nix]
+│   ├── zsh
+│   │   ├── `update` ......................... update now (sudo nix-macbook-update --now)
+│   │   └── New terminals .................... show a red line while the last update has failed
+│   ├── git
+│   │   ├── Name and email ................... set
+│   │   ├── Default branch ................... main
+│   │   ├── pull ............................. rebase, auto-stash
+│   │   ├── push ............................. sets upstream automatically
+│   │   ├── fetch ............................ prunes deleted branches
+│   │   ├── diff / merge ..................... histogram / zdiff3 conflicts
+│   │   ├── GitHub ........................... fetch over HTTPS, push over SSH
+│   │   ├── Signing .......................... SSH key ready, off until turned on
+│   │   └── Ignored everywhere ............... .DS_Store, .direnv/
+│   ├── gh (GitHub CLI) ...................... SSH protocol, answers git's HTTPS logins
+│   └── direnv + nix-direnv .................. loads each project's own toolchain
+│
+└── Background jobs                                                       [darwin.nix]
+    ├── Daily update, 19:00
+    │   ├── Pulls the repo (GitHub has already built the newest versions)
+    │   ├── Applies it, keeps the 3 newest generations
+    │   ├── Skips if updated in the last 20 h, the repo has edits, or < 20 GB free
+    │   ├── On failure: on-screen alert + red line in new terminals
+    │   └── Log: /var/log/auto-update.log (rotated)
+    ├── Weekly cleanup, Sunday 03:00
+    │   ├── Old Nix generations and unused store paths
+    │   ├── Duplicate files hard-linked
+    │   ├── Homebrew download cache
+    │   └── Log: /var/log/nix-gc.log (rotated)
+    ├── At login: FluidVoice
+    └── At login: mac-settings ............... display, keyboard backlight, Night Shift,
+                                               charge limit (log: /tmp/mac-settings.log)
+```
+
+## On GitHub
+
+```
+.github/workflows
+├── build.yml ... builds the whole system on a Mac for every push and pull request
+│                 (skips docs-only pushes; a newer push cancels an older build)
+└── update.yml .. daily at 13:00 New York time (14:00 in summer): updates
+                  flake.lock to the newest versions and commits it only if they build
+```
+
+## Not set by this config
+
+Privacy permissions (microphone, accessibility, and so on), sign-ins, Location
+Services, LeechBlock block lists, Zen pinned tabs, SSH keys, Docker's memory and
+disk limits, Control Center layout, Xcode, DaVinci Resolve.

@@ -55,6 +55,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
 | `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
+| `SETTINGS.md` | Every setting this config applies, as a tree |
 | `tools/mac-settings.m` | Auto-brightness, keyboard backlight, Night Shift and charge limit (settings with no preferences file) |
 | `.github/workflows/` | Daily input update (`update.yml`) and build check (`build.yml`) |
 | `USER-GUIDE.md` | Day-to-day behaviour and gotchas |
