@@ -47,6 +47,15 @@
     ignores = [ ".DS_Store" ".direnv/" ];
   };
 
+  # GitHub CLI. Log in once by hand: gh auth login. Clones over SSH, matching
+  # the git setup above; it also answers git's HTTPS credential prompts for
+  # github.com.
+  programs.gh = {
+    enable = true;
+    gitCredentialHelper.enable = true; # adds the same credential lines through home-manager
+    settings.git_protocol = "ssh";
+  };
+
   # programs.desktoppr is on home-manager master; its options live under `settings`
   # (checked in the module source). Uses Apple's built-in black image because the
   # module has no true solid-color mode.
