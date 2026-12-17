@@ -13,8 +13,10 @@ let
     export PATH=/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin
     nix-env -p /nix/var/nix/profiles/system --delete-generations +3
     # home-manager keeps its profile in one of these, depending on the Nix setup.
+    # Your own `nix profile` installs, if any, are pruned the same way.
     for p in ${home}/.local/state/nix/profiles/home-manager \
-             /nix/var/nix/profiles/per-user/${user}/home-manager; do
+             /nix/var/nix/profiles/per-user/${user}/home-manager \
+             ${home}/.local/state/nix/profiles/profile; do
       if [ -e "$p" ]; then
         /usr/bin/sudo -u ${user} -H /nix/var/nix/profiles/default/bin/nix-env -p "$p" --delete-generations +3
       fi
@@ -163,6 +165,7 @@ in
       "fluidvoice" # offline speech-to-text dictation
       "yubico-authenticator"
       "claude-code"
+      "ghostty" # the default terminal, see postActivation
     ];
   };
 
@@ -232,7 +235,7 @@ in
       KeyRepeat = 2;
       InitialKeyRepeat = 15;
       ApplePressAndHoldEnabled = false;
-      _HIHideMenuBar = false; # see AutoHideMenuBarOption below
+      _HIHideMenuBar = false; # see AutoHideMenuBarOption above
 
       AppleInterfaceStyle = "Dark";
       AppleInterfaceStyleSwitchesAutomatically = false;
@@ -281,16 +284,28 @@ in
     # 2 = show when active, 8 = don't show; this Mac's values.
     # Takes effect at the next login (no ControlCenter restart, so the nightly
     # switch doesn't flicker the menu bar).
-    menubar_as_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
-    menubar_item() { menubar_as_user defaults -currentHost write com.apple.controlcenter "$@"; }
+    as_primary_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
+    menubar_item() { as_primary_user defaults -currentHost write com.apple.controlcenter "$@"; }
     menubar_item BatteryShowPercentage -bool false
     menubar_item Sound -int 2
     for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl; do
       menubar_item "$item" -int 8
       # This Mac has no "visible" key for hidden items; drop any a fresh Mac has.
-      menubar_as_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC $item" 2>/dev/null || true
+      as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC $item" 2>/dev/null || true
     done
-    menubar_as_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Sound" 2>/dev/null || true
+    as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Sound" 2>/dev/null || true
+
+    # Ghostty opens what Terminal opens by default: .command and .tool scripts
+    # and executables. Not folders or .sh files (Ghostty can claim those too, but
+    # then a double-click opens a terminal instead of Finder or an editor).
+    # Homebrew has installed Ghostty by now; register it so Launch Services
+    # knows it before the first launch.
+    if [ -d /Applications/Ghostty.app ]; then
+      as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Ghostty.app
+      for type in .command .tool public.unix-executable; do
+        as_primary_user ${pkgs.duti}/bin/duti -s com.mitchellh.ghostty "$type" all || true
+      done
+    fi
   '';
 
   # Self-updating: daily at 19:00. If the Mac was asleep, launchd runs it on wake;
@@ -330,7 +345,8 @@ in
     serviceConfig.RunAtLoad = true;
   };
 
-  # Rotate the two logs. UNVERIFIED: newsyslog line format (name mode count size when flags).
+  # Rotate the two logs: path, mode, files kept, max size in KB, no time trigger,
+  # bzip2.
   environment.etc."newsyslog.d/nix-macbook.conf".text = ''
     /var/log/auto-update.log 644 5 1000 * J
     /var/log/nix-gc.log 644 5 1000 * J

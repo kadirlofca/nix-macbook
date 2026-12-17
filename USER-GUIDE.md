@@ -3,7 +3,8 @@
 How this Mac behaves day to day. Setup is in [README.md](README.md).
 
 ## Updates
-- GitHub updates `flake.lock` every day at 13:00 New York time, only if the new
+- GitHub updates `flake.lock` every day at 13:00 New York time (14:00 in
+  summer), only if the new
   versions build. At 19:00 (or on wake) the Mac pulls and applies it. `update`
   does the Mac's part right now.
 - If GitHub's update fails, you get an email and the Mac stays on the last good
@@ -33,6 +34,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - Repo: always `~/Projects/nix-macbook`. If it is missing, the updater clones it.
 - Cleanup: Sundays at 03:00 (old versions, caches). Log: `/var/log/nix-gc.log`.
 - Git fetches GitHub over HTTPS and pushes over SSH.
+- Ghostty opens `.command`/`.tool` scripts and executables, as Terminal did.
+  Apps with their own "open terminal" setting must be pointed at it by hand.
 
 ## Not managed
 Privacy permissions, sign-ins, LeechBlock block lists, Zen pinned tabs, SSH keys,

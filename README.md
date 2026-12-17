@@ -3,9 +3,8 @@
 Reproducible macOS setup for an Apple Silicon MacBook: nix-darwin, home-manager
 and nix-homebrew on Determinate Nix.
 
-> **Status: evaluates, not yet built on a Mac.** The whole config was evaluated
-> without errors or warnings (2026-12-17, in a Linux container). The first real
-> build happens in the GitHub Build workflow or on the first `bootstrap.sh` run.
+> **Status: the config builds** (GitHub Actions, macOS runner, every change and
+> daily). `bootstrap.sh` and activation have not been run on a fresh Mac yet.
 
 ## Fresh Mac
 
@@ -21,7 +20,7 @@ first `darwin-rebuild switch`. Its closing message lists the few manual steps.
 
 ## How updates work
 
-1. **GitHub, daily at 13:00 New York time** (`.github/workflows/update.yml`):
+1. **GitHub, daily at 13:00 New York time (14:00 in summer)** (`.github/workflows/update.yml`):
    updates every input to its newest version, builds the whole system on a Mac
    runner, and commits the new `flake.lock` only if the build succeeds.
 2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
@@ -53,7 +52,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 |---|---|
 | `flake.nix` | Inputs, the shared `user`/`host`/`repoUrl` values, host definition, Homebrew taps |
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
-| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, update and cleanup jobs |
+| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
 | `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `.github/workflows/` | Daily input update (`update.yml`) and build check (`build.yml`) |

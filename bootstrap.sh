@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bootstrap a fresh Apple Silicon Mac from this repo.
-# UNTESTED: run `darwin-rebuild build` and a macOS VM test before trusting it.
+# The config itself is built by GitHub Actions on every change; this script has
+# not been run on a fresh Mac yet.
 #
 #   curl -fsSL https://raw.githubusercontent.com/kadirlofca/nix-macbook/main/bootstrap.sh | bash
 set -euo pipefail

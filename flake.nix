@@ -2,8 +2,8 @@
   description = "kadir-macbook: nix-darwin + home-manager + nix-homebrew";
 
   inputs = {
-    # Rolling branches, always the latest. Keep all three on their unstable/master
-    # lines together; `update` (see home.nix) refreshes every input before a switch.
+    # Rolling branches. flake.lock pins the exact commits; the GitHub Update
+    # workflow moves them to the newest versions daily, after they build.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";

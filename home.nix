@@ -70,7 +70,8 @@
   # Zen is installed by this module (zen-browser-flake), not by a Homebrew cask.
   # Values were read from the profile on the old Mac on 2026-11-27. Pinned tabs
   # are deliberately not declared: they hold personal URLs and session tokens.
-  # UNVERIFIED: close Zen before a switch; check option names at the first build.
+  # Option names are checked by the build. Close Zen before a switch, or the
+  # module skips containers and spaces.
   programs.zen-browser = {
     enable = true;
     darwin.packageMode = "signed"; # keeps Apple code signature intact
