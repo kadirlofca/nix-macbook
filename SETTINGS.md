@@ -185,9 +185,8 @@ kadir-macbook
 │   │   │                                      OmniWM's Settings window don't last)
 │   │   ├── Scrolling (Niri) layout .......... Stage Manager-like, no empty space: each window
 │   │   │                                      fills the screen except 10% strips where the
-│   │   │                                      neighbouring windows peek in; other windows
-│   │   │                                      dimmed 30%; presets ½ ⅔ full; shrink to fit;
-│   │   │                                      infinite loop
+│   │   │                                      neighbouring windows peek in; no dimming;
+│   │   │                                      presets ½ ⅔ full; shrink to fit; infinite loop
 │   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
 │   │   │                                      keeps moving by word in text
 │   │   ├── Gaps ............................. none
