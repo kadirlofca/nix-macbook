@@ -316,6 +316,13 @@ in
       Clicking = false; # tap to click off
       TrackpadRightClick = true; # two-finger click
       TrackpadThreeFingerDrag = false;
+      # Three fingers belong to OmniWM (scrolling its column strip). macOS's
+      # swipes stay on four fingers: between full-screen apps and Spaces
+      # (sideways), Mission Control and App Exposé (up/down). 0 off, 2 on.
+      TrackpadThreeFingerHorizSwipeGesture = 0;
+      TrackpadThreeFingerVertSwipeGesture = 0;
+      TrackpadFourFingerHorizSwipeGesture = 2;
+      TrackpadFourFingerVertSwipeGesture = 2;
       # Click feedback "Light" (0 light, 1 medium, 2 firm).
       FirstClickThreshold = 0;
       SecondClickThreshold = 0;

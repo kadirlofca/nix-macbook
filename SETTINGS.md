@@ -103,6 +103,8 @@ kadir-macbook
 │   │       └── Inline predictions ........... off
 │   │
 │   ├── Trackpad
+│   │   ├── 3-finger swipes .................. off (OmniWM scrolls with 3 fingers)
+│   │   ├── 4-finger swipes .................. Spaces / full-screen apps, Mission Control
 │   │   ├── Tracking speed ................... 6 of 10
 │   │   ├── Click feedback ................... Light
 │   │   ├── Tap to click ..................... off
