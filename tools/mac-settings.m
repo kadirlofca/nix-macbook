@@ -5,6 +5,7 @@
 //                [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
 //                [--night-shift off|sunset] [--night-shift-strength 0-1]
 //                [--charge-limit off|80-100]
+//                [--finder-favorite FOLDER]
 //
 // display:     DisplayServices ambient light compensation ("Automatically
 //              adjust brightness") on the built-in display
@@ -12,12 +13,15 @@
 //              seconds of inactivity before the backlight turns off)
 // night shift: CoreBrightness CBBlueLightClient (schedule, colour temperature)
 // charge limit: PowerUI PowerUISmartChargeClient (macOS 26.4+, 80-100 in 5s)
+// finder favorite: CoreServices LSSharedFileList (public but deprecated); adds
+//              FOLDER to the end of Finder's sidebar Favorites if it isn't there
 //
 // Each call was tested on macOS 26.6 (2026-12-17). Private APIs can change in
 // any macOS update; then this prints an error and exits non-zero, and nothing
 // else is affected.
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <CoreServices/CoreServices.h>
 #import <objc/message.h>
 #import <dlfcn.h>
 
@@ -137,12 +141,44 @@ static void chargeLimit(long limit) { // 0 = off
   if (limit && (!enabled || now != limit)) fail(@"charge limit did not take");
 }
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static void finderFavorite(NSString *folder) {
+  BOOL isDir = NO;
+  if (![[NSFileManager defaultManager] fileExistsAtPath:folder isDirectory:&isDir] || !isDir) {
+    printf("finder favorite: %s doesn't exist yet, skipped\n", folder.UTF8String);
+    return;
+  }
+  NSURL *want = [NSURL fileURLWithPath:folder isDirectory:YES].URLByStandardizingPath;
+  LSSharedFileListRef list = LSSharedFileListCreate(NULL, kLSSharedFileListFavoriteItems, NULL);
+  if (!list) { fail(@"finder favorite: cannot open the sidebar list"); return; }
+  UInt32 seed;
+  NSArray *items = CFBridgingRelease(LSSharedFileListCopySnapshot(list, &seed));
+  for (id it in items) {
+    NSURL *url = CFBridgingRelease(LSSharedFileListItemCopyResolvedURL(
+        (__bridge LSSharedFileListItemRef)it,
+        kLSSharedFileListNoUserInteraction | kLSSharedFileListDoNotMountVolumes, NULL));
+    if ([url.URLByStandardizingPath.path isEqual:want.path]) {
+      printf("finder favorite: %s already there\n", folder.UTF8String);
+      CFRelease(list);
+      return;
+    }
+  }
+  LSSharedFileListItemRef added = LSSharedFileListInsertItemURL(list, kLSSharedFileListItemLast,
+      NULL, NULL, (__bridge CFURLRef)want, NULL, NULL);
+  if (added) { CFRelease(added); printf("finder favorite: added %s\n", folder.UTF8String); }
+  else fail(@"finder favorite: adding failed");
+  CFRelease(list);
+}
+#pragma clang diagnostic pop
+
 int main(int argc, char **argv) {
   @autoreleasepool {
     int dispAuto = -1, kbAuto = -1, nsMode = -1;
     double kbIdle = -1;
     float nsStrength = -1;
     long limit = -1;
+    NSString *favorite = nil;
     for (int i = 1; i + 1 < argc; i += 2) {
       NSString *k = @(argv[i]), *v = @(argv[i + 1]);
       if ([k isEqual:@"--display-auto"]) dispAuto = v.intValue ? 1 : 0;
@@ -151,6 +187,7 @@ int main(int argc, char **argv) {
       else if ([k isEqual:@"--night-shift"]) nsMode = [v isEqual:@"sunset"] ? 1 : 0;
       else if ([k isEqual:@"--night-shift-strength"]) nsStrength = v.floatValue;
       else if ([k isEqual:@"--charge-limit"]) limit = [v isEqual:@"off"] ? 0 : v.integerValue;
+      else if ([k isEqual:@"--finder-favorite"]) favorite = v.stringByExpandingTildeInPath;
       else { fprintf(stderr, "mac-settings: unknown option %s\n", argv[i]); return 2; }
     }
     if (limit > 0 && (limit < 80 || limit > 100 || limit % 5)) {
@@ -161,6 +198,7 @@ int main(int argc, char **argv) {
     if (kbAuto >= 0 || kbIdle >= 0) keyboard(kbAuto, kbIdle);
     if (nsMode >= 0 || nsStrength >= 0) nightShift(nsMode, nsStrength);
     if (limit >= 0) chargeLimit(limit);
+    if (favorite) finderFavorite(favorite);
   }
   return failures ? 1 : 0;
 }

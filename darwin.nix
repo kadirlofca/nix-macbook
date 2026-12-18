@@ -33,7 +33,7 @@ let
   # limit. See tools/mac-settings.m and the agent near the end.
   macSettings = pkgs.runCommandCC "mac-settings" { } ''
     mkdir -p $out/bin
-    $CC -Wall -fobjc-arc -framework Foundation -framework CoreGraphics \
+    $CC -Wall -fobjc-arc -framework Foundation -framework CoreGraphics -framework CoreServices \
       -o $out/bin/mac-settings ${./tools/mac-settings.m}
   '';
 
@@ -196,6 +196,17 @@ in
       persistent-others = [ ]; # and the Downloads stack
       mru-spaces = true;
       expose-group-apps = true;
+      # Hot corners: all off (1 = no action).
+      wvous-tl-corner = 1;
+      wvous-tr-corner = 1;
+      wvous-bl-corner = 1;
+      wvous-br-corner = 1;
+    };
+    # Screenshots (⇧⌘3, ⇧⌘4, ⇧⌘5) go to the clipboard, with no preview thumbnail
+    # in the corner. Screen recordings still save as files.
+    screencapture = {
+      target = "clipboard";
+      show-thumbnail = false;
     };
     # Menu bar. Shown: clock, battery (no percentage), Control Center, and Sound
     # only while in use. Hidden: Spotlight, Siri, Wi-Fi, Bluetooth, AirDrop,
@@ -222,6 +233,8 @@ in
       "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
+      # The Screenshot app (⇧⌘5) keeps its own copy of the destination.
+      "com.apple.screencapture"."target-screenshot" = "clipboard";
     };
     finder = {
       AppleShowAllExtensions = true;
@@ -310,6 +323,31 @@ in
 
     # Spotlight's menu bar icon is Spotlight's own setting on macOS 26.
     as_primary_user defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
+
+    # Finder: snap to grid on the desktop and in icon view. These sit in nested
+    # dictionaries that `defaults write` can only replace whole, so edit a copy
+    # with PlistBuddy and import it back. Folders with their own saved view keep
+    # it. Finder restarts only when something changed.
+    finder_grid() {
+      local f changed=0 v
+      f=$(as_primary_user mktemp -t finder-grid) || return
+      as_primary_user defaults export com.apple.finder "$f"
+      pb() { as_primary_user /usr/libexec/PlistBuddy -c "$1" "$f" >/dev/null 2>&1; }
+      for v in DesktopViewSettings StandardViewSettings FK_StandardViewSettings; do
+        if [ "$(as_primary_user /usr/libexec/PlistBuddy -c "Print :$v:IconViewSettings:arrangeBy" "$f" 2>/dev/null)" != grid ]; then
+          pb "Add :$v dict"; pb "Add :$v:IconViewSettings dict"
+          pb "Delete :$v:IconViewSettings:arrangeBy"
+          pb "Add :$v:IconViewSettings:arrangeBy string grid"
+          changed=1
+        fi
+      done
+      if [ "$changed" = 1 ]; then
+        as_primary_user defaults import com.apple.finder "$f"
+        killall Finder 2>/dev/null || true
+      fi
+      rm -f "$f"
+    }
+    finder_grid
 
     # Lock Screen: require password 1 minute after the screen saver starts or the
     # display turns off. macOS 13+ ignores the old com.apple.screensaver keys;
@@ -412,9 +450,10 @@ in
   # Keyboard: adjust to low light, off after 5 s
   # without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
-  # 85% (macOS 26.4+). Output: /tmp/mac-settings.log.
+  # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
+  # removed). Output: /tmp/mac-settings.log.
   launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85";
+    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects";
     serviceConfig = {
       RunAtLoad = true;
       StandardOutPath = "/tmp/mac-settings.log";

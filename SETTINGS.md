@@ -62,6 +62,7 @@ kadir-macbook
 │   │   ├── Mission Control
 │   │   │   ├── Rearrange Spaces by use ...... on
 │   │   │   └── Group windows by app ......... on
+│   │   ├── Hot corners ...................... all off
 │   │   └── Default web browser .............. Zen (set once; macOS asks to confirm)
 │   │
 │   ├── Displays
@@ -103,6 +104,10 @@ kadir-macbook
 │   │   ├── Three-finger drag ................ off
 │   │   └── Natural scrolling ................ on
 │   │
+│   ├── Screenshots (⇧⌘3 / ⇧⌘4 / ⇧⌘5)
+│   │   ├── Save to .......................... clipboard (screen recordings still save as files)
+│   │   └── Floating preview thumbnail ....... off
+│   │
 │   ├── Network
 │   │   └── Firewall ......................... on
 │   │
@@ -119,6 +124,9 @@ kadir-macbook
 │   ├── Path bar ............................. shown
 │   ├── Status bar ........................... hidden
 │   ├── Empty Trash after 30 days ............ on
+│   ├── Sidebar Favorites .................... ~/Projects added  [tools/mac-settings.m]
+│   ├── Icon arrangement ..................... snap to grid (desktop and icon view;
+│   │                                          folders with their own saved view keep it)
 │   └── Desktop icons for drives ............. none (internal, external, removable, servers)
 │
 ├── Default apps                                                          [darwin.nix]
@@ -199,7 +207,8 @@ kadir-macbook
     │   └── Log: /var/log/nix-gc.log (rotated)
     ├── At login: FluidVoice
     └── At login: mac-settings ............... display, keyboard backlight, Night Shift,
-                                               charge limit (log: /tmp/mac-settings.log)
+                                               charge limit, Finder favorite
+                                               (log: /tmp/mac-settings.log)
 ```
 
 ## On GitHub
