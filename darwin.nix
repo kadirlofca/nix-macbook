@@ -330,9 +330,11 @@ in
     # it. Finder restarts only when something changed.
     finder_grid() {
       local f changed=0 v
-      f=$(as_primary_user mktemp -t finder-grid) || return
+      # macOS's mktemp: the one on PATH here is GNU, which needs X's in the name.
+      f=$(as_primary_user /usr/bin/mktemp /tmp/finder-grid.XXXXXX) || return 1
       as_primary_user defaults export com.apple.finder "$f"
-      pb() { as_primary_user /usr/libexec/PlistBuddy -c "$1" "$f" >/dev/null 2>&1; }
+      # Add fails when the key already exists; that's expected.
+      pb() { as_primary_user /usr/libexec/PlistBuddy -c "$1" "$f" >/dev/null 2>&1 || true; }
       for v in DesktopViewSettings StandardViewSettings FK_StandardViewSettings; do
         if [ "$(as_primary_user /usr/libexec/PlistBuddy -c "Print :$v:IconViewSettings:arrangeBy" "$f" 2>/dev/null)" != grid ]; then
           pb "Add :$v dict"; pb "Add :$v:IconViewSettings dict"
@@ -347,7 +349,8 @@ in
       fi
       rm -f "$f"
     }
-    finder_grid
+    # A failure here only warns: it must never stop the rest of the switch.
+    finder_grid || echo "warning: setting Finder's snap to grid failed"
 
     # Lock Screen: require password 1 minute after the screen saver starts or the
     # display turns off. macOS 13+ ignores the old com.apple.screensaver keys;
