@@ -67,6 +67,7 @@ kadir-macbook
 │   │   └── Default web browser .............. Zen (set once; macOS asks to confirm)
 │   │
 │   ├── Displays
+│   │   ├── Resolution ....................... More Space (largest HiDPI mode)  [tools/mac-settings.m]
 │   │   ├── Automatically adjust brightness .. off      [tools/mac-settings.m]
 │   │   └── Night Shift ...................... Sunset to Sunrise, warmth 50%
 │   │                                          (needs Location Services)
@@ -109,10 +110,27 @@ kadir-macbook
 │   │   ├── Save to .......................... clipboard (screen recordings still save as files)
 │   │   └── Floating preview thumbnail ....... off
 │   │
+│   ├── Notifications
+│   │   └── Notifications from iPhone
+│   │       └── Allow Live Activities ........ on (the other two switches: macOS
+│   │                                          default, on; scripts can't set them)
+│   │
+│   ├── Privacy & Security
+│   │   ├── Analytics & Improvements
+│   │   │   ├── Share Mac Analytics .......... off
+│   │   │   ├── Share with app developers .... off
+│   │   │   ├── Improve Siri & Dictation ..... off
+│   │   │   └── Help Apple improve search .... off
+│   │   └── Apple Advertising
+│   │       ├── Personalized Ads ............. off
+│   │       └── Advertising identifier ....... off
+│   │
 │   ├── Network
 │   │   └── Firewall ......................... on
 │   │
 │   └── General
+│       ├── AirDrop & Continuity
+│       │   └── Continuity Camera ............ off      [tools/mac-settings.m]
 │       └── Software Update
 │           └── Install macOS updates automatically .. on
 │
@@ -155,6 +173,7 @@ kadir-macbook
 │       │   └── LeechBlock NG
 │       ├── Mod .............................. Left close button
 │       ├── Search engine .................... DuckDuckGo
+│       ├── Telemetry and studies ............ off (policies)
 │       ├── Containers
 │       │   ├── Personal (blue, fingerprint)
 │       │   ├── Work (orange, briefcase)
@@ -192,6 +211,8 @@ kadir-macbook
 │   │   ├── Signing .......................... SSH key ready, off until turned on
 │   │   └── Ignored everywhere ............... .DS_Store, .direnv/
 │   ├── gh (GitHub CLI) ...................... SSH protocol, answers git's HTTPS logins
+│   ├── Telemetry off ........................ Homebrew analytics; Claude Code
+│   │                                          telemetry and error reports   [darwin.nix]
 │   └── direnv + nix-direnv .................. loads each project's own toolchain
 │
 └── Background jobs                                                       [darwin.nix]
@@ -208,7 +229,8 @@ kadir-macbook
     │   └── Log: /var/log/nix-gc.log (rotated)
     ├── At login: FluidVoice
     └── At login: mac-settings ............... display, keyboard backlight, Night Shift,
-                                               charge limit, Finder favorite
+                                               charge limit, Finder favorite,
+                                               resolution, Continuity Camera
                                                (log: /tmp/mac-settings.log)
 ```
 
@@ -226,4 +248,7 @@ kadir-macbook
 
 Privacy permissions (microphone, accessibility, and so on), sign-ins, Location
 Services, LeechBlock block lists, Zen pinned tabs, SSH keys, Docker's memory and
-disk limits, Control Center layout, Xcode, DaVinci Resolve.
+disk limits, Control Center layout, Xcode, DaVinci Resolve. Also: "Allow
+notifications from iPhone" and its sounds (protected store), "Share iCloud
+Analytics" (stored in your Apple Account), and "Show on all Spaces" for the
+wallpaper (every Space, and the default for new ones, is already black).

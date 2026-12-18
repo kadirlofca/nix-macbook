@@ -33,7 +33,7 @@ let
   # limit. See tools/mac-settings.m and the agent near the end.
   macSettings = pkgs.runCommandCC "mac-settings" { } ''
     mkdir -p $out/bin
-    $CC -Wall -fobjc-arc -framework Foundation -framework CoreGraphics -framework CoreServices \
+    $CC -Wall -fobjc-arc -framework Foundation -framework CoreGraphics -framework CoreServices -framework AVFoundation \
       -o $out/bin/mac-settings ${./tools/mac-settings.m}
   '';
 
@@ -151,6 +151,14 @@ in
 
   environment.systemPackages = [ nixMacbookUpdate nixMacbookGc ];
 
+  # No telemetry from command-line tools, in every shell. Homebrew: usage
+  # analytics. Claude Code: usage telemetry and error reports.
+  environment.variables = {
+    HOMEBREW_NO_ANALYTICS = "1";
+    DISABLE_TELEMETRY = "1";
+    DISABLE_ERROR_REPORTING = "1";
+  };
+
   homebrew = {
     enable = true;
     onActivation = {
@@ -161,6 +169,7 @@ in
       # Removes undeclared formulae and casks but keeps their data and settings.
       # "zap" would also delete app data (e.g. Docker's images) with no prompt.
       cleanup = "uninstall";
+      extraEnv.HOMEBREW_NO_ANALYTICS = "1"; # activation runs outside your shell
     };
     brews = [ ];
     casks = [
@@ -229,6 +238,21 @@ in
         "NSStatusItem VisibleCC Clock" = true;
         "NSStatusItem VisibleCC Battery" = true;
         "NSStatusItem VisibleCC BentoBox-0" = true; # the Control Center icon
+        # Notifications > Notifications from iPhone > Allow Live Activities.
+        # (The other two switches there are in a store macOS doesn't let
+        # scripts read or write; they're on by default.)
+        RemoteLiveActivitiesEnabled = true;
+      };
+      # Privacy & Security > Analytics & Improvements and Apple Advertising, per
+      # user (keys from the CIS macOS benchmark). 2 = don't share. The Mac-wide
+      # analytics switches are set in postActivation below.
+      "com.apple.assistant.support" = {
+        "Siri Data Sharing Opt-In Status" = 2; # Improve Siri & Dictation
+        "Search Queries Data Sharing Status" = 2; # Help Apple improve search
+      };
+      "com.apple.AdLib" = {
+        allowApplePersonalizedAdvertising = false; # Personalized Ads
+        allowIdentifierForAdvertising = false;
       };
       "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
@@ -352,6 +376,13 @@ in
     # A failure here only warns: it must never stop the rest of the switch.
     finder_grid || echo "warning: setting Finder's snap to grid failed"
 
+    # Analytics & Improvements: don't share Mac analytics with Apple or with app
+    # developers. Mac-wide, so root writes it. Homebrew's own analytics switch
+    # is per install; turn it off too (HOMEBREW_NO_ANALYTICS covers shells).
+    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false
+    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
+    as_primary_user /opt/homebrew/bin/brew analytics off || true
+
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.
     # Tested on macOS 26 (2026-12-18).
@@ -469,9 +500,9 @@ in
   # without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
-  # removed). Output: /tmp/mac-settings.log.
+  # removed). Display: "More Space". Continuity Camera: off. Output: /tmp/mac-settings.log.
   launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects";
+    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-more-space 1 --continuity-camera 0";
     serviceConfig = {
       RunAtLoad = true;
       StandardOutPath = "/tmp/mac-settings.log";

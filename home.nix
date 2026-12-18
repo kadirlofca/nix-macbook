@@ -76,6 +76,10 @@
     enable = true;
     darwin.packageMode = "signed"; # keeps Apple code signature intact
 
+    # No telemetry, health reports or studies (Firefox enterprise policies).
+    policies.DisableTelemetry = true;
+    policies.DisableFirefoxStudies = true;
+
     policies.ExtensionSettings = builtins.mapAttrs (_: slug: {
       install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
       installation_mode = "force_installed";

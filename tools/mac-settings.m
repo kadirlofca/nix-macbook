@@ -1,14 +1,18 @@
 // mac-settings: applies Mac settings that have no preferences file, through the
 // private frameworks System Settings itself uses. Run as the logged-in user.
 //
-//   mac-settings [--display-auto 0|1]
+//   mac-settings [--display-auto 0|1] [--display-more-space 1]
 //                [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
 //                [--night-shift off|sunset] [--night-shift-strength 0-1]
 //                [--charge-limit off|80-100]
-//                [--finder-favorite FOLDER]
+//                [--finder-favorite FOLDER] [--continuity-camera 0|1]
 //
 // display:     DisplayServices ambient light compensation ("Automatically
-//              adjust brightness") on the built-in display
+//              adjust brightness") on the built-in display. More space: the
+//              largest HiDPI mode of the built-in display ("More Space" in
+//              Displays), at the current refresh rate (public CoreGraphics)
+// continuity camera: AVFCapture's shared camera defaults, the store System
+//              Settings writes ("Continuity Camera" in AirDrop & Continuity)
 // keyboard:    CoreBrightness KeyboardBrightnessClient (auto-adjust in low light,
 //              seconds of inactivity before the backlight turns off)
 // night shift: CoreBrightness CBBlueLightClient (schedule, colour temperature)
@@ -22,6 +26,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <CoreServices/CoreServices.h>
+#import <AVFoundation/AVFoundation.h>
 #import <objc/message.h>
 #import <dlfcn.h>
 
@@ -79,6 +84,58 @@ static void displayAuto(int enable) {
   }
   // Lid closed with an external display: nothing to set now; next login retries.
   if (!found) printf("display: built-in display not active, skipped\n");
+}
+
+static void displayMoreSpace(void) {
+  CGDirectDisplayID displays[16];
+  uint32_t count = 0;
+  CGGetOnlineDisplayList(16, displays, &count);
+  for (uint32_t i = 0; i < count; i++) {
+    if (!CGDisplayIsBuiltin(displays[i])) continue;
+    CGDisplayModeRef cur = CGDisplayCopyDisplayMode(displays[i]);
+    NSDictionary *opts = @{(__bridge NSString *)kCGDisplayShowDuplicateLowResolutionModes: @YES};
+    NSArray *modes = CFBridgingRelease(CGDisplayCopyAllDisplayModes(displays[i], (__bridge CFDictionaryRef)opts));
+    CGDisplayModeRef best = NULL;
+    for (id m in modes) {
+      CGDisplayModeRef mode = (__bridge CGDisplayModeRef)m;
+      // HiDPI (2 pixels per point), usable, same refresh rate as now.
+      if (!CGDisplayModeIsUsableForDesktopGUI(mode)) continue;
+      if (CGDisplayModeGetPixelWidth(mode) != 2 * CGDisplayModeGetWidth(mode)) continue;
+      if (CGDisplayModeGetRefreshRate(mode) != CGDisplayModeGetRefreshRate(cur)) continue;
+      if (!best || CGDisplayModeGetWidth(mode) > CGDisplayModeGetWidth(best)) best = mode;
+    }
+    if (!best) { fail(@"display: no HiDPI mode found"); CGDisplayModeRelease(cur); continue; }
+    if (CGDisplayModeGetWidth(cur) == CGDisplayModeGetWidth(best) &&
+        CGDisplayModeGetHeight(cur) == CGDisplayModeGetHeight(best) &&
+        CGDisplayModeGetPixelWidth(cur) == CGDisplayModeGetPixelWidth(best)) {
+      printf("display %u: more space %zux%zu (already)\n", displays[i], CGDisplayModeGetWidth(cur), CGDisplayModeGetHeight(cur));
+    } else {
+      CGDisplayConfigRef cfg;
+      CGError e = CGBeginDisplayConfiguration(&cfg);
+      if (!e) e = CGConfigureDisplayWithDisplayMode(cfg, displays[i], best, NULL);
+      if (!e) e = CGCompleteDisplayConfiguration(cfg, kCGConfigurePermanently);
+      if (e) fail([NSString stringWithFormat:@"display: setting more space failed (%d)", e]);
+      else printf("display %u: more space %zux%zu (set)\n", displays[i], CGDisplayModeGetWidth(best), CGDisplayModeGetHeight(best));
+    }
+    CGDisplayModeRelease(cur);
+  }
+}
+
+static void continuityCamera(int enable) {
+  [AVCaptureDevice class]; // loads AVFCapture
+  Class cls = NSClassFromString(@"AVCaptureProprietaryDefaultsSingleton");
+  if (!cls) { fail(@"continuity camera: AVCaptureProprietaryDefaultsSingleton not found"); return; }
+  id store = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(proprietaryDefaultsSingleton));
+  NSString *key = @"global/continuitycapture/enabled-on-mac";
+  id now = ((id (*)(id, SEL, id))objc_msgSend)(store, @selector(objectForKey:), key);
+  if (!now || [now boolValue] != (enable == 1)) {
+    ((void (*)(id, SEL, id, id))objc_msgSend)(store, @selector(setObject:forKey:), enable == 1 ? @YES : @NO, key);
+    settle();
+    now = ((id (*)(id, SEL, id))objc_msgSend)(store, @selector(objectForKey:), key);
+  }
+  BOOL on = now ? [now boolValue] : YES; // unset means on (macOS's default)
+  printf("continuity camera: enabled=%d\n", on);
+  if (on != (enable == 1)) fail(@"continuity camera did not take");
 }
 
 static void keyboard(int autoAdjust, double idleDim) {
@@ -179,6 +236,7 @@ int main(int argc, char **argv) {
     float nsStrength = -1;
     long limit = -1;
     NSString *favorite = nil;
+    int moreSpace = 0, contCam = -1;
     for (int i = 1; i + 1 < argc; i += 2) {
       NSString *k = @(argv[i]), *v = @(argv[i + 1]);
       if ([k isEqual:@"--display-auto"]) dispAuto = v.intValue ? 1 : 0;
@@ -187,6 +245,8 @@ int main(int argc, char **argv) {
       else if ([k isEqual:@"--night-shift"]) nsMode = [v isEqual:@"sunset"] ? 1 : 0;
       else if ([k isEqual:@"--night-shift-strength"]) nsStrength = v.floatValue;
       else if ([k isEqual:@"--charge-limit"]) limit = [v isEqual:@"off"] ? 0 : v.integerValue;
+      else if ([k isEqual:@"--display-more-space"]) moreSpace = v.intValue ? 1 : 0;
+      else if ([k isEqual:@"--continuity-camera"]) contCam = v.intValue ? 1 : 0;
       else if ([k isEqual:@"--finder-favorite"]) favorite = v.stringByExpandingTildeInPath;
       else { fprintf(stderr, "mac-settings: unknown option %s\n", argv[i]); return 2; }
     }
@@ -195,10 +255,12 @@ int main(int argc, char **argv) {
       return 2;
     }
     if (dispAuto >= 0) displayAuto(dispAuto);
+    if (moreSpace) displayMoreSpace();
     if (kbAuto >= 0 || kbIdle >= 0) keyboard(kbAuto, kbIdle);
     if (nsMode >= 0 || nsStrength >= 0) nightShift(nsMode, nsStrength);
     if (limit >= 0) chargeLimit(limit);
     if (favorite) finderFavorite(favorite);
+    if (contCam >= 0) continuityCamera(contCam);
   }
   return failures ? 1 : 0;
 }
