@@ -108,7 +108,7 @@ local settings: OmniWMSettings = {
         enabled = false,
         inactiveWindowDimming = {
             direction = "dark",
-            enabled = false,
+            enabled = true,
             strength = 0.2,
         },
         width = 5,
@@ -1249,7 +1249,7 @@ local settings: OmniWMSettings = {
         },
         defaultContainerPrimarySpan = 0.5,
         edgeGaps = false,
-        edgePeekPercent = 2,
+        edgePeekPercent = 8,
         fitToVisibleContainerCount = true,
         infiniteLoop = true,
         keepExistingWindowWidth = false,
