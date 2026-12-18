@@ -81,6 +81,11 @@
     source = ./omniwm/settings.luau;
     force = true;
   };
+  # OmniWM script: a focused window grows to full width minus the edge peeks.
+  xdg.configFile."omniwm/init.luau" = {
+    source = ./omniwm/init.luau;
+    force = true;
+  };
 
   programs.desktoppr = {
     enable = true;

@@ -180,11 +180,11 @@ kadir-macbook
 │   ├── OmniWM (tiling window manager; Nix, started at login)             [darwin.nix]
 │   │   ├── Needs ............................ "System & App Protection Override" (macOS 27.3's
 │   │   │                                      name for Accessibility) + Input Monitoring (once)
-│   │   ├── Settings ......................... omniwm/settings.luau in this repo [home.nix]
+│   │   ├── Settings ......................... omniwm/settings.luau + init.luau (script) [home.nix]
 │   │   │                                      (put back at every update; changes made in
 │   │   │                                      OmniWM's Settings window don't last)
-│   │   ├── Scrolling (Niri) layout .......... Stage Manager-like, no empty space: each window
-│   │   │                                      fills the screen except 10% strips where the
+│   │   ├── Scrolling (Niri) layout .......... Stage Manager-like: the focused window grows to
+│   │   │                                      fill the screen except 10% strips where the
 │   │   │                                      neighbouring windows peek in; no dimming;
 │   │   │                                      presets ½ ⅔ full; shrink to fit; infinite loop
 │   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
