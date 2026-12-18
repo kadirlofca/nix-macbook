@@ -188,6 +188,8 @@ kadir-macbook
 │   │   │                                      each edge, other windows dimmed 30%; a lone window
 │   │   │                                      fills the screen; presets ½ 80% full; shrink to
 │   │   │                                      fit; infinite loop
+│   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
+│   │   │                                      keeps moving by word in text
 │   │   ├── Gaps ............................. none
 │   │   ├── Animation speed .................. 1.5×
 │   │   └── Displays have separate Spaces .... on (required)
