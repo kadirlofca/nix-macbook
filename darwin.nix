@@ -311,6 +311,21 @@ in
     # Spotlight's menu bar icon is Spotlight's own setting on macOS 26.
     as_primary_user defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
 
+    # Lock Screen: require password 1 minute after the screen saver starts or the
+    # display turns off. macOS 13+ ignores the old com.apple.screensaver keys;
+    # only sysadminctl changes it, and it needs the user's password. So: set it
+    # only when it differs, and only from `update` in a terminal (it asks for the
+    # password); the unattended 19:00 run just logs it. UNTESTED (the setter).
+    if ! as_primary_user sysadminctl -screenLock status 2>&1 | grep -q "delay is 60 seconds"; then
+      if [ -t 0 ]; then
+        echo "Lock Screen: setting password delay to 1 minute; enter your login password:"
+        as_primary_user sysadminctl -screenLock 60 -password - \
+          || echo "warning: setting the Lock Screen password delay failed"
+      else
+        echo "note: Lock Screen password delay isn't 1 minute; run update in a terminal to set it"
+      fi
+    fi
+
     # Battery: don't dim the display on battery; optimize video streaming on
     # battery (System Settings > Battery > Options). The second is a system-wide
     # preference; the notification tells running apps it changed.

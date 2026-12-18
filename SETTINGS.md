@@ -77,7 +77,9 @@ kadir-macbook
 │   │
 │   ├── Lock Screen / Energy (sleep timers) .. (old Mac)
 │   │   ├── On battery ....................... display off after 2 min, Mac sleeps after 1 min
-│   │   └── On power adapter ................. display off after 10 min, Mac sleeps after 1 min
+│   │   ├── On power adapter ................. display off after 10 min, Mac sleeps after 1 min
+│   │   └── Require password after screen saver or display off ... 1 minute
+│   │                                          (set by `update` in a terminal; asks for your password)
 │   │
 │   ├── Keyboard
 │   │   ├── Key repeat rate .................. fast (2)
