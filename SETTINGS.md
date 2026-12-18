@@ -118,7 +118,8 @@ kadir-macbook
 │   │                                          default, on; scripts can't set them)
 │   │
 │   ├── Accessibility
-│   │   └── Reduce motion .................... on
+│   │   └── Reduce motion .................... on (macOS blocks scripts: turn it on by hand once;
+│   │                                          update tries, and notes if it can't)
 │   │
 │   ├── Users & Groups
 │   │   └── Guest User ....................... off
