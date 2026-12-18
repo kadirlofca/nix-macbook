@@ -44,7 +44,7 @@ kadir-macbook
 │   ├── Desktop & Dock
 │   │   ├── Dock
 │   │   │   ├── Position ..................... right
-│   │   │   ├── Auto-hide .................... on, no delay
+│   │   │   ├── Auto-hide .................... on, no delay, fast slide (0.15 s)
 │   │   │   ├── Size ......................... 73
 │   │   │   ├── Magnification ................ off
 │   │   │   ├── Minimize effect .............. Genie
@@ -63,7 +63,9 @@ kadir-macbook
 │   │   ├── Mission Control
 │   │   │   ├── Rearrange Spaces by use ...... on
 │   │   │   └── Group windows by app ......... on
+│   │   ├── Mission Control animation ........ fast (0.15 s)
 │   │   ├── Hot corners ...................... all off
+│   │   ├── Move windows ..................... hold ⌃⌘ and drag anywhere in the window
 │   │   └── Default web browser .............. Zen (set once; macOS asks to confirm)
 │   │
 │   ├── Displays
@@ -115,6 +117,12 @@ kadir-macbook
 │   │       └── Allow Live Activities ........ on (the other two switches: macOS
 │   │                                          default, on; scripts can't set them)
 │   │
+│   ├── Accessibility
+│   │   └── Reduce motion .................... on
+│   │
+│   ├── Users & Groups
+│   │   └── Guest User ....................... off
+│   │
 │   ├── Privacy & Security
 │   │   ├── Analytics & Improvements
 │   │   │   ├── Share Mac Analytics .......... off
@@ -132,7 +140,8 @@ kadir-macbook
 │       ├── AirDrop & Continuity
 │       │   └── Continuity Camera ............ off      [tools/mac-settings.m]
 │       └── Software Update
-│           └── Install macOS updates automatically .. on
+│           └── Automatic updates ............ all on: check, download, macOS updates,
+│                                              App Store apps, security responses and system files
 │
 ├── Finder
 │   ├── File name extensions ................. always shown
@@ -143,6 +152,7 @@ kadir-macbook
 │   ├── Path bar ............................. shown
 │   ├── Status bar ........................... hidden
 │   ├── Empty Trash after 30 days ............ on
+│   ├── Quit Finder (⌘Q) ..................... on
 │   ├── Sidebar Favorites .................... ~/Projects added  [tools/mac-settings.m]
 │   ├── Icon arrangement ..................... snap to grid (desktop and icon view;
 │   │                                          folders with their own saved view keep it)

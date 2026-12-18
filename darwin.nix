@@ -190,6 +190,8 @@ in
     dock = {
       autohide = true;
       autohide-delay = 0.0; # appears as soon as the pointer reaches the edge
+      autohide-time-modifier = 0.15; # slides in fast (macOS default 0.5 s)
+      expose-animation-duration = 0.15; # fast Mission Control (default ~0.5 s)
       orientation = "right";
       tilesize = 73;
       largesize = 16;
@@ -269,6 +271,7 @@ in
       _FXSortFoldersFirst = true;
       FXEnableExtensionChangeWarning = true;
       FXRemoveOldTrashItems = true; # empty Trash after 30 days
+      QuitMenuItem = true; # Finder > Quit Finder (⌘Q)
       # No drive icons on the desktop.
       ShowHardDrivesOnDesktop = false;
       ShowExternalHardDrivesOnDesktop = false;
@@ -279,6 +282,8 @@ in
       KeyRepeat = 2;
       InitialKeyRepeat = 15;
       ApplePressAndHoldEnabled = false;
+      # Hold ⌃⌘ and drag anywhere in a window to move it (next login).
+      NSWindowShouldDragOnGesture = true;
       _HIHideMenuBar = false; # see AutoHideMenuBarOption above
 
       AppleInterfaceStyle = "Dark";
@@ -315,6 +320,20 @@ in
     };
 
     SoftwareUpdate.AutomaticallyInstallMacOSUpdates = true;
+    # The rest of General > Software Update > Automatic updates, all on: check,
+    # download, security responses and system files, App Store apps.
+    CustomSystemPreferences = {
+      "com.apple.SoftwareUpdate" = {
+        AutomaticCheckEnabled = true;
+        AutomaticDownload = true;
+        CriticalUpdateInstall = true;
+        ConfigDataInstall = true;
+      };
+      "com.apple.commerce".AutoUpdate = true;
+    };
+    # Accessibility > Display > Reduce motion (fewer zoom and slide animations).
+    universalaccess.reduceMotion = true;
+    loginwindow.GuestEnabled = false; # no Guest User at the login window
   };
 
   networking.applicationFirewall.enable = true;
