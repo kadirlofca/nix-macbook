@@ -176,7 +176,8 @@ kadir-macbook
 │   │   └── Yubico Authenticator
 │   │
 │   ├── OmniWM (tiling window manager; Nix, started at login)             [darwin.nix]
-│   │   ├── Needs ............................ Accessibility + Input Monitoring (once)
+│   │   ├── Needs ............................ "System & App Protection Override" (macOS 27.3's
+│   │   │                                      name for Accessibility) + Input Monitoring (once)
 │   │   ├── Settings ......................... in the app (menu bar icon > Settings),
 │   │   │                                      not in this repo
 │   │   └── Displays have separate Spaces .... on (required)
@@ -261,7 +262,7 @@ kadir-macbook
 
 ## Not set by this config
 
-Privacy permissions (microphone, accessibility — OmniWM needs it — and so on), sign-ins, Location
+Privacy permissions (microphone, "System & App Protection Override", formerly Accessibility, which OmniWM and FluidVoice need, and so on), sign-ins, Location
 Services, LeechBlock block lists, Zen pinned tabs, SSH keys, Docker's memory and
 disk limits, Control Center layout, Xcode, DaVinci Resolve. Also: "Allow
 notifications from iPhone" and its sounds (protected store), "Share iCloud
