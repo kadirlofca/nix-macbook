@@ -400,14 +400,6 @@ in
     defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
     as_primary_user /opt/homebrew/bin/brew analytics off || true
 
-    # Accessibility > Display > Reduce motion: on. Not in system.defaults: macOS
-    # lets only some apps write com.apple.universalaccess, and a refused write
-    # there stops the whole switch. Here a refusal only prints a note.
-    if [ "$(as_primary_user defaults read com.apple.universalaccess reduceMotion 2>/dev/null)" != 1 ]; then
-      as_primary_user defaults write com.apple.universalaccess reduceMotion -bool true 2>/dev/null \
-        || echo "note: couldn't turn on Reduce motion (macOS protects it); turn it on in System Settings > Accessibility > Display"
-    fi
-
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.
     # Tested on macOS 26 (2026-12-18).
