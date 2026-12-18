@@ -183,13 +183,11 @@ kadir-macbook
 │   │   ├── Settings ......................... omniwm/settings.luau in this repo [home.nix]
 │   │   │                                      (put back at every update; changes made in
 │   │   │                                      OmniWM's Settings window don't last)
-│   │   ├── Scrolling (Niri) layout .......... 2 visible columns fill the screen; new columns ½;
-│   │   │                                      presets ½ ⅔ full; center on overflow; strip ends
-│   │   │                                      on screen; shrink to fit; infinite loop; 8% of the
-│   │   │                                      neighbouring columns peek in at each edge;
-│   │   │                                      other windows dimmed 20% (Stage Manager-like)
-│   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
-│   │   │                                      keeps moving by word in text
+│   │   ├── Scrolling (Niri) layout .......... Stage Manager-like: the focused column is always
+│   │   │                                      centered at 80% width, neighbours peek in 10% at
+│   │   │                                      each edge, other windows dimmed 30%; a lone window
+│   │   │                                      fills the screen; presets ½ 80% full; shrink to
+│   │   │                                      fit; infinite loop
 │   │   ├── Gaps ............................. none
 │   │   ├── Animation speed .................. 1.5×
 │   │   └── Displays have separate Spaces .... on (required)
