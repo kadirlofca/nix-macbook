@@ -1241,13 +1241,13 @@ local settings: OmniWMSettings = {
     niri = {
         allowOverscroll = false,
         alwaysCenterSingleColumn = false,
-        centerFocusedColumn = "always",
+        centerFocusedColumn = "onOverflow",
         containerPrimarySpanPresets = {
             0.5,
-            0.8,
+            0.6666666666666666,
             1,
         },
-        defaultContainerPrimarySpan = 0.8,
+        defaultContainerPrimarySpan = 1,
         edgeGaps = false,
         edgePeekPercent = 10,
         fitToVisibleContainerCount = false,
