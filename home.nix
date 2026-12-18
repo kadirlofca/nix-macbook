@@ -59,6 +59,20 @@
   # programs.desktoppr is on home-manager master; its options live under `settings`
   # (checked in the module source). Uses Apple's built-in black image because the
   # module has no true solid-color mode.
+  # Ghostty (installed by the Homebrew cask in darwin.nix; package = null keeps
+  # home-manager from installing a second copy). Written to
+  # ~/.config/ghostty/config. Reload in Ghostty with ⇧⌘, (or open a new window).
+  programs.ghostty = {
+    enable = true;
+    package = null;
+    settings = {
+      # Tokyo Night Night's colours on true black: OLED pixels stay off, and it
+      # matches the black wallpaper.
+      theme = "TokyoNight Night";
+      background = "#000000";
+    };
+  };
+
   programs.desktoppr = {
     enable = true;
     settings = {
