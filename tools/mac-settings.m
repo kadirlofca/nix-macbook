@@ -1,16 +1,15 @@
 // mac-settings: applies Mac settings that have no preferences file, through the
 // private frameworks System Settings itself uses. Run as the logged-in user.
 //
-//   mac-settings [--display-auto 0|1] [--display-more-space 1]
+//   mac-settings [--display-auto 0|1] [--display-resolution default|more-space]
 //                [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
 //                [--night-shift off|sunset] [--night-shift-strength 0-1]
 //                [--charge-limit off|80-100]
 //                [--finder-favorite FOLDER] [--continuity-camera 0|1]
 //
 // display:     DisplayServices ambient light compensation ("Automatically
-//              adjust brightness") on the built-in display. More space: the
-//              largest HiDPI mode of the built-in display ("More Space" in
-//              Displays), at the current refresh rate (public CoreGraphics)
+//              adjust brightness") on the built-in display. Resolution:
+//              "Default" or "More Space" in Displays (public CoreGraphics)
 // continuity camera: AVFCapture's shared camera defaults, the store System
 //              Settings writes ("Continuity Camera" in AirDrop & Continuity)
 // keyboard:    CoreBrightness KeyboardBrightnessClient (auto-adjust in low light,
@@ -86,7 +85,11 @@ static void displayAuto(int enable) {
   if (!found) printf("display: built-in display not active, skipped\n");
 }
 
-static void displayMoreSpace(void) {
+// Built-in display resolution: "default" is the mode macOS marks as the
+// panel's default ("Default" in Displays), "more-space" the largest HiDPI mode
+// ("More Space"). Either at the current refresh rate.
+static void displayResolution(NSString *which) {
+  BOOL moreSpace = [which isEqual:@"more-space"];
   CGDirectDisplayID displays[16];
   uint32_t count = 0;
   CGGetOnlineDisplayList(16, displays, &count);
@@ -95,6 +98,14 @@ static void displayMoreSpace(void) {
     CGDisplayModeRef cur = CGDisplayCopyDisplayMode(displays[i]);
     NSDictionary *opts = @{(__bridge NSString *)kCGDisplayShowDuplicateLowResolutionModes: @YES};
     NSArray *modes = CFBridgingRelease(CGDisplayCopyAllDisplayModes(displays[i], (__bridge CFDictionaryRef)opts));
+    // The default flag (kDisplayModeDefaultFlag, 0x4) may sit on one refresh
+    // rate only; take its size, then the mode of that size at today's rate.
+    size_t defW = 0, defH = 0;
+    if (!moreSpace)
+      for (id m in modes) {
+        CGDisplayModeRef mode = (__bridge CGDisplayModeRef)m;
+        if (CGDisplayModeGetIOFlags(mode) & 0x4) { defW = CGDisplayModeGetWidth(mode); defH = CGDisplayModeGetHeight(mode); break; }
+      }
     CGDisplayModeRef best = NULL;
     for (id m in modes) {
       CGDisplayModeRef mode = (__bridge CGDisplayModeRef)m;
@@ -102,20 +113,26 @@ static void displayMoreSpace(void) {
       if (!CGDisplayModeIsUsableForDesktopGUI(mode)) continue;
       if (CGDisplayModeGetPixelWidth(mode) != 2 * CGDisplayModeGetWidth(mode)) continue;
       if (CGDisplayModeGetRefreshRate(mode) != CGDisplayModeGetRefreshRate(cur)) continue;
-      if (!best || CGDisplayModeGetWidth(mode) > CGDisplayModeGetWidth(best)) best = mode;
+      if (moreSpace) {
+        if (!best || CGDisplayModeGetWidth(mode) > CGDisplayModeGetWidth(best)) best = mode;
+      } else if (CGDisplayModeGetWidth(mode) == defW && CGDisplayModeGetHeight(mode) == defH) {
+        best = mode;
+        break;
+      }
     }
-    if (!best) { fail(@"display: no HiDPI mode found"); CGDisplayModeRelease(cur); continue; }
+    const char *label = moreSpace ? "more space" : "default";
+    if (!best) { fail([NSString stringWithFormat:@"display: no %s mode found", label]); CGDisplayModeRelease(cur); continue; }
     if (CGDisplayModeGetWidth(cur) == CGDisplayModeGetWidth(best) &&
         CGDisplayModeGetHeight(cur) == CGDisplayModeGetHeight(best) &&
         CGDisplayModeGetPixelWidth(cur) == CGDisplayModeGetPixelWidth(best)) {
-      printf("display %u: more space %zux%zu (already)\n", displays[i], CGDisplayModeGetWidth(cur), CGDisplayModeGetHeight(cur));
+      printf("display %u: %s %zux%zu (already)\n", displays[i], label, CGDisplayModeGetWidth(cur), CGDisplayModeGetHeight(cur));
     } else {
       CGDisplayConfigRef cfg;
       CGError e = CGBeginDisplayConfiguration(&cfg);
       if (!e) e = CGConfigureDisplayWithDisplayMode(cfg, displays[i], best, NULL);
       if (!e) e = CGCompleteDisplayConfiguration(cfg, kCGConfigurePermanently);
-      if (e) fail([NSString stringWithFormat:@"display: setting more space failed (%d)", e]);
-      else printf("display %u: more space %zux%zu (set)\n", displays[i], CGDisplayModeGetWidth(best), CGDisplayModeGetHeight(best));
+      if (e) fail([NSString stringWithFormat:@"display: setting %s failed (%d)", label, e]);
+      else printf("display %u: %s %zux%zu (set)\n", displays[i], label, CGDisplayModeGetWidth(best), CGDisplayModeGetHeight(best));
     }
     CGDisplayModeRelease(cur);
   }
@@ -236,7 +253,8 @@ int main(int argc, char **argv) {
     float nsStrength = -1;
     long limit = -1;
     NSString *favorite = nil;
-    int moreSpace = 0, contCam = -1;
+    int contCam = -1;
+    NSString *resolution = nil;
     for (int i = 1; i + 1 < argc; i += 2) {
       NSString *k = @(argv[i]), *v = @(argv[i + 1]);
       if ([k isEqual:@"--display-auto"]) dispAuto = v.intValue ? 1 : 0;
@@ -245,7 +263,7 @@ int main(int argc, char **argv) {
       else if ([k isEqual:@"--night-shift"]) nsMode = [v isEqual:@"sunset"] ? 1 : 0;
       else if ([k isEqual:@"--night-shift-strength"]) nsStrength = v.floatValue;
       else if ([k isEqual:@"--charge-limit"]) limit = [v isEqual:@"off"] ? 0 : v.integerValue;
-      else if ([k isEqual:@"--display-more-space"]) moreSpace = v.intValue ? 1 : 0;
+      else if ([k isEqual:@"--display-resolution"]) resolution = v;
       else if ([k isEqual:@"--continuity-camera"]) contCam = v.intValue ? 1 : 0;
       else if ([k isEqual:@"--finder-favorite"]) favorite = v.stringByExpandingTildeInPath;
       else { fprintf(stderr, "mac-settings: unknown option %s\n", argv[i]); return 2; }
@@ -255,7 +273,7 @@ int main(int argc, char **argv) {
       return 2;
     }
     if (dispAuto >= 0) displayAuto(dispAuto);
-    if (moreSpace) displayMoreSpace();
+    if (resolution) displayResolution(resolution);
     if (kbAuto >= 0 || kbIdle >= 0) keyboard(kbAuto, kbIdle);
     if (nsMode >= 0 || nsStrength >= 0) nightShift(nsMode, nsStrength);
     if (limit >= 0) chargeLimit(limit);

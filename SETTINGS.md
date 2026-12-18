@@ -71,7 +71,7 @@ kadir-macbook
 │   │   └── Default web browser .............. Zen (set once; macOS asks to confirm)
 │   │
 │   ├── Displays
-│   │   ├── Resolution ....................... More Space (largest HiDPI mode)  [tools/mac-settings.m]
+│   │   ├── Resolution ....................... Default                          [tools/mac-settings.m]
 │   │   ├── Automatically adjust brightness .. off      [tools/mac-settings.m]
 │   │   └── Night Shift ...................... Sunset to Sunrise, warmth 50%
 │   │                                          (needs Location Services)

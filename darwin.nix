@@ -534,7 +534,7 @@ in
   # without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
-  # removed). Display: "More Space". Continuity Camera: off. Output: /tmp/mac-settings.log.
+  # removed). Display: "Default" resolution. Continuity Camera: off. Output: /tmp/mac-settings.log.
   # OmniWM: tiling window manager (github.com/OmniNull/OmniWM, GPL-2.0), Niri-style
   # scrolling columns or Hyprland-style splits. nixpkgs ships the developer's
   # signed, notarized release, so its Accessibility and Input Monitoring grants
@@ -553,7 +553,7 @@ in
   };
 
   launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-more-space 1 --continuity-camera 0";
+    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
     serviceConfig = {
       RunAtLoad = true;
       StandardOutPath = "/tmp/mac-settings.log";
