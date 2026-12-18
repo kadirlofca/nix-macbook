@@ -294,75 +294,75 @@ local settings: OmniWMSettings = {
             id = "assignFocusedWindowToScratchpad.10",
         },
         {
-            binding = "Option+1",
+            binding = "Control+Option+1",
             id = "switchWorkspace.0",
         },
         {
-            binding = "Option+Shift+1",
+            binding = "Control+Option+Shift+1",
             id = "moveToWorkspace.0",
         },
         {
-            binding = "Option+2",
+            binding = "Control+Option+2",
             id = "switchWorkspace.1",
         },
         {
-            binding = "Option+Shift+2",
+            binding = "Control+Option+Shift+2",
             id = "moveToWorkspace.1",
         },
         {
-            binding = "Option+3",
+            binding = "Control+Option+3",
             id = "switchWorkspace.2",
         },
         {
-            binding = "Option+Shift+3",
+            binding = "Control+Option+Shift+3",
             id = "moveToWorkspace.2",
         },
         {
-            binding = "Option+4",
+            binding = "Control+Option+4",
             id = "switchWorkspace.3",
         },
         {
-            binding = "Option+Shift+4",
+            binding = "Control+Option+Shift+4",
             id = "moveToWorkspace.3",
         },
         {
-            binding = "Option+5",
+            binding = "Control+Option+5",
             id = "switchWorkspace.4",
         },
         {
-            binding = "Option+Shift+5",
+            binding = "Control+Option+Shift+5",
             id = "moveToWorkspace.4",
         },
         {
-            binding = "Option+6",
+            binding = "Control+Option+6",
             id = "switchWorkspace.5",
         },
         {
-            binding = "Option+Shift+6",
+            binding = "Control+Option+Shift+6",
             id = "moveToWorkspace.5",
         },
         {
-            binding = "Option+7",
+            binding = "Control+Option+7",
             id = "switchWorkspace.6",
         },
         {
-            binding = "Option+Shift+7",
+            binding = "Control+Option+Shift+7",
             id = "moveToWorkspace.6",
         },
         {
-            binding = "Option+8",
+            binding = "Control+Option+8",
             id = "switchWorkspace.7",
         },
         {
-            binding = "Option+Shift+8",
+            binding = "Control+Option+Shift+8",
             id = "moveToWorkspace.7",
         },
         {
-            binding = "Option+9",
+            binding = "Control+Option+9",
             id = "switchWorkspace.8",
         },
         {
-            binding = "Option+Shift+9",
+            binding = "Control+Option+Shift+9",
             id = "moveToWorkspace.8",
         },
         {
@@ -450,23 +450,23 @@ local settings: OmniWMSettings = {
             id = "switchWorkspace.previous",
         },
         {
-            binding = "Option+Left Arrow",
+            binding = "Control+Option+Left Arrow",
             id = "focus.left",
         },
         {
-            binding = "Option+Down Arrow",
+            binding = "Control+Option+Down Arrow",
             id = "focus.down",
         },
         {
-            binding = "Option+Up Arrow",
+            binding = "Control+Option+Up Arrow",
             id = "focus.up",
         },
         {
-            binding = "Option+Right Arrow",
+            binding = "Control+Option+Right Arrow",
             id = "focus.right",
         },
         {
-            binding = "Option+Tab",
+            binding = "Unassigned",
             id = "focusPrevious",
         },
         {
@@ -518,11 +518,11 @@ local settings: OmniWMSettings = {
             id = "centerVisibleColumns",
         },
         {
-            binding = "Control+Option+Shift+Up Arrow",
+            binding = "Unassigned",
             id = "moveWindowToWorkspaceUp",
         },
         {
-            binding = "Control+Option+Shift+Down Arrow",
+            binding = "Unassigned",
             id = "moveWindowToWorkspaceDown",
         },
         {
@@ -570,19 +570,19 @@ local settings: OmniWMSettings = {
             id = "moveColumnToWorkspace.8",
         },
         {
-            binding = "Option+Shift+Left Arrow",
+            binding = "Control+Option+Shift+Left Arrow",
             id = "move.left",
         },
         {
-            binding = "Option+Shift+Down Arrow",
+            binding = "Control+Option+Shift+Down Arrow",
             id = "move.down",
         },
         {
-            binding = "Option+Shift+Up Arrow",
+            binding = "Control+Option+Shift+Up Arrow",
             id = "move.up",
         },
         {
-            binding = "Option+Shift+Right Arrow",
+            binding = "Control+Option+Shift+Right Arrow",
             id = "move.right",
         },
         {
@@ -654,7 +654,7 @@ local settings: OmniWMSettings = {
             id = "moveWindowToMonitor.down",
         },
         {
-            binding = "Option+Return",
+            binding = "Control+Option+Return",
             id = "toggleFullscreen",
         },
         {
@@ -662,11 +662,11 @@ local settings: OmniWMSettings = {
             id = "toggleNativeFullscreen",
         },
         {
-            binding = "Control+Option+Shift+Left Arrow",
+            binding = "Unassigned",
             id = "moveColumn.left",
         },
         {
-            binding = "Control+Option+Shift+Right Arrow",
+            binding = "Unassigned",
             id = "moveColumn.right",
         },
         {
@@ -678,59 +678,59 @@ local settings: OmniWMSettings = {
             id = "moveColumn.down",
         },
         {
-            binding = "Control+Option+Home",
+            binding = "Unassigned",
             id = "moveColumnToFirst",
         },
         {
-            binding = "Control+Option+End",
+            binding = "Unassigned",
             id = "moveColumnToLast",
         },
         {
-            binding = "Option+T",
+            binding = "Control+Option+T",
             id = "toggleColumnTabbed",
         },
         {
-            binding = "Option+Home",
+            binding = "Control+Option+Home",
             id = "focusColumnFirst",
         },
         {
-            binding = "Option+End",
+            binding = "Control+Option+End",
             id = "focusColumnLast",
         },
         {
-            binding = "Control+Option+1",
+            binding = "Unassigned",
             id = "focusColumn.0",
         },
         {
-            binding = "Control+Option+2",
+            binding = "Unassigned",
             id = "focusColumn.1",
         },
         {
-            binding = "Control+Option+3",
+            binding = "Unassigned",
             id = "focusColumn.2",
         },
         {
-            binding = "Control+Option+4",
+            binding = "Unassigned",
             id = "focusColumn.3",
         },
         {
-            binding = "Control+Option+5",
+            binding = "Unassigned",
             id = "focusColumn.4",
         },
         {
-            binding = "Control+Option+6",
+            binding = "Unassigned",
             id = "focusColumn.5",
         },
         {
-            binding = "Control+Option+7",
+            binding = "Unassigned",
             id = "focusColumn.6",
         },
         {
-            binding = "Control+Option+8",
+            binding = "Unassigned",
             id = "focusColumn.7",
         },
         {
-            binding = "Control+Option+9",
+            binding = "Unassigned",
             id = "focusColumn.8",
         },
         {
@@ -806,11 +806,11 @@ local settings: OmniWMSettings = {
             id = "moveColumnToIndex.9",
         },
         {
-            binding = "Option+Period",
+            binding = "Control+Option+Period",
             id = "cycleSizeForward",
         },
         {
-            binding = "Option+Comma",
+            binding = "Control+Option+Comma",
             id = "cycleSizeBackward",
         },
         {
@@ -830,7 +830,7 @@ local settings: OmniWMSettings = {
             id = "cycleWindowSecondarySpanBackward",
         },
         {
-            binding = "Option+Shift+F",
+            binding = "Control+Option+Shift+F",
             id = "toggleContainerFullPrimarySpan",
         },
         {
@@ -842,11 +842,11 @@ local settings: OmniWMSettings = {
             id = "resetWindowSecondarySpan",
         },
         {
-            binding = "Option+Minus",
+            binding = "Control+Option+Minus",
             id = "resizeContainerPrimarySpan.shrink",
         },
         {
-            binding = "Option+Equal",
+            binding = "Control+Option+Equal",
             id = "resizeContainerPrimarySpan.grow",
         },
         {
@@ -858,15 +858,15 @@ local settings: OmniWMSettings = {
             id = "resizeWindowPrimarySpan.grow",
         },
         {
-            binding = "Option+Shift+Minus",
+            binding = "Control+Option+Shift+Minus",
             id = "resizeWindowSecondarySpan.shrink",
         },
         {
-            binding = "Option+Shift+Equal",
+            binding = "Control+Option+Shift+Equal",
             id = "resizeWindowSecondarySpan.grow",
         },
         {
-            binding = "Option+Shift+B",
+            binding = "Control+Option+Shift+B",
             id = "balanceSizes",
         },
         {
@@ -1014,11 +1014,11 @@ local settings: OmniWMSettings = {
             id = "newShellAppWindow.example",
         },
         {
-            binding = "Option+Command+Z",
+            binding = "Control+Option+Command+Z",
             id = "undo",
         },
         {
-            binding = "Option+Shift+Command+Z",
+            binding = "Control+Option+Shift+Command+Z",
             id = "redo",
         },
         {
@@ -1146,7 +1146,7 @@ local settings: OmniWMSettings = {
             id = "openCommandPalette.files",
         },
         {
-            binding = "Option+Shift+R",
+            binding = "Control+Option+Shift+R",
             id = "raiseAllFloatingWindows",
         },
         {
@@ -1198,15 +1198,15 @@ local settings: OmniWMSettings = {
             id = "toggleHiddenBarPanel",
         },
         {
-            binding = "Option+Grave",
+            binding = "Control+Option+Grave",
             id = "toggleQuakeTerminal",
         },
         {
-            binding = "Option+Shift+L",
+            binding = "Control+Option+Shift+L",
             id = "toggleWorkspaceLayout",
         },
         {
-            binding = "Option+Shift+O",
+            binding = "Control+Option+Shift+O",
             id = "toggleOverview",
         },
         {

@@ -186,6 +186,8 @@ kadir-macbook
 │   │   ├── Scrolling (Niri) layout .......... 2 visible columns fill the screen; new columns ½;
 │   │   │                                      presets ½ ⅔ full; center on overflow; strip ends
 │   │   │                                      on screen; shrink to fit; infinite loop; 2% peek
+│   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
+│   │   │                                      keeps moving by word in text
 │   │   ├── Gaps ............................. none
 │   │   ├── Animation speed .................. 1.5×
 │   │   └── Displays have separate Spaces .... on (required)
