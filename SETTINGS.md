@@ -180,8 +180,14 @@ kadir-macbook
 │   ├── OmniWM (tiling window manager; Nix, started at login)             [darwin.nix]
 │   │   ├── Needs ............................ "System & App Protection Override" (macOS 27.3's
 │   │   │                                      name for Accessibility) + Input Monitoring (once)
-│   │   ├── Settings ......................... in the app (menu bar icon > Settings),
-│   │   │                                      not in this repo
+│   │   ├── Settings ......................... omniwm/settings.luau in this repo [home.nix]
+│   │   │                                      (put back at every update; changes made in
+│   │   │                                      OmniWM's Settings window don't last)
+│   │   ├── Scrolling (Niri) layout .......... 2 visible columns fill the screen; new columns ½;
+│   │   │                                      presets ½ ⅔ full; center on overflow; strip ends
+│   │   │                                      on screen; shrink to fit; infinite loop; 2% peek
+│   │   ├── Gaps ............................. none
+│   │   ├── Animation speed .................. 1.5×
 │   │   └── Displays have separate Spaces .... on (required)
 │   │
 │   └── Zen Browser                                                       [home.nix]

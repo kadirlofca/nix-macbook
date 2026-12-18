@@ -73,6 +73,15 @@
     };
   };
 
+  # OmniWM's settings (the app itself is in darwin.nix), from omniwm/ in this
+  # repo. The repo wins: every switch puts this file back (force replaces the
+  # copy OmniWM writes when you change its Settings window), so make lasting
+  # changes in omniwm/settings.luau. OmniWM reloads the file when it changes.
+  xdg.configFile."omniwm/settings.luau" = {
+    source = ./omniwm/settings.luau;
+    force = true;
+  };
+
   programs.desktoppr = {
     enable = true;
     settings = {

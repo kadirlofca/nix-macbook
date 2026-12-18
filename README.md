@@ -56,6 +56,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `SETTINGS.md` | Every setting this config applies, as a tree |
+| `omniwm/settings.luau` | OmniWM window manager settings (edit here, not in OmniWM's Settings window) |
 | `tools/mac-settings.m` | Auto-brightness, keyboard backlight, Night Shift, charge limit and the Finder sidebar favorite (settings with no preferences file) |
 | `.github/workflows/` | Daily input update (`update.yml`) and build check (`build.yml`) |
 | `USER-GUIDE.md` | Day-to-day behaviour and gotchas |
