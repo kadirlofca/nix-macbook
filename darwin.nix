@@ -104,7 +104,14 @@ let
     cd "$repo" || fail "Repo not found at $repo."
 
     # Never build a half-edited or diverged repo.
-    as_user git fetch --quiet || fail "git fetch failed."
+    # GitHub sometimes answers 503 for a moment; retry before giving up.
+    n=0
+    until as_user git fetch --quiet; do
+      n=$((n + 1))
+      [ "$n" -ge 4 ] && fail "git fetch failed (GitHub unreachable or erroring)."
+      echo "git fetch failed, retrying in 15 s ($n/3)"
+      sleep 15
+    done
     if [ -n "$(as_user git status --porcelain)" ]; then
       fail "Repo has uncommitted changes, update skipped."
     fi
