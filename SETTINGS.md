@@ -64,6 +64,8 @@ kadir-macbook
 │   │   │   ├── Rearrange Spaces by use ...... on
 │   │   │   └── Group windows by app ......... on
 │   │   ├── Mission Control animation ........ fast (0.15 s)
+│   │   ├── Other animations (faster, kept) .. window sheets/zoom 0.1 s, Quick Look
+│   │   │                                      0.15 s, full-screen toolbar 0.15 s
 │   │   ├── Hot corners ...................... all off
 │   │   ├── Move windows ..................... hold ⌃⌘ and drag anywhere in the window
 │   │   └── Default web browser .............. Zen (set once; macOS asks to confirm)
@@ -173,15 +175,11 @@ kadir-macbook
 │   │   ├── WhatsApp
 │   │   └── Yubico Authenticator
 │   │
-│   ├── AeroSpace (tiling window manager; Nix, started at login)          [darwin.nix]
-│   │   ├── Modifier ......................... ⌥ (Option)
-│   │   ├── Focus / move window .............. ⌥ H J K L / ⇧⌥ H J K L
-│   │   ├── Workspaces ....................... ⌥1-9 go, ⇧⌥1-9 send window
-│   │   ├── Layout ........................... ⌥/ tiles, ⌥, accordion, ⌥F fullscreen
-│   │   ├── Resize ........................... ⌥- / ⌥=
-│   │   ├── Service mode (⇧⌥;) ............... Esc reload, R reset layout,
-│   │   │                                      F float/tile window, ⌫ close others
-│   │   └── Gaps ............................. 8 px
+│   ├── OmniWM (tiling window manager; Nix, started at login)             [darwin.nix]
+│   │   ├── Needs ............................ Accessibility + Input Monitoring (once)
+│   │   ├── Settings ......................... in the app (menu bar icon > Settings),
+│   │   │                                      not in this repo
+│   │   └── Displays have separate Spaces .... on (required)
 │   │
 │   └── Zen Browser                                                       [home.nix]
 │       ├── Install .......................... Nix, Apple signature kept
@@ -263,7 +261,7 @@ kadir-macbook
 
 ## Not set by this config
 
-Privacy permissions (microphone, accessibility — AeroSpace needs it — and so on), sign-ins, Location
+Privacy permissions (microphone, accessibility — OmniWM needs it — and so on), sign-ins, Location
 Services, LeechBlock block lists, Zen pinned tabs, SSH keys, Docker's memory and
 disk limits, Control Center layout, Xcode, DaVinci Resolve. Also: "Allow
 notifications from iPhone" and its sounds (protected store), "Share iCloud

@@ -149,7 +149,7 @@ in
 
   security.pam.services.sudo_local.touchIdAuth = true;
 
-  environment.systemPackages = [ nixMacbookUpdate nixMacbookGc ];
+  environment.systemPackages = [ nixMacbookUpdate nixMacbookGc pkgs.omniwm ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
   # analytics. Claude Code: usage telemetry and error reports.
@@ -187,6 +187,8 @@ in
   };
 
   system.defaults = {
+    # Displays have separate Spaces: on (macOS's default). OmniWM requires it.
+    spaces.spans-displays = false;
     dock = {
       autohide = true;
       autohide-delay = 0.0; # appears as soon as the pointer reaches the edge
@@ -259,6 +261,12 @@ in
       "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
+      # Faster, not removed: Quick Look and the full-screen toolbar slide
+      # (defaults about 0.3 s). Apps pick these up when they next start.
+      NSGlobalDomain = {
+        QLPanelAnimationDuration = 0.15;
+        NSToolbarFullScreenAnimationDuration = 0.15;
+      };
       # The Screenshot app (⇧⌘5) keeps its own copy of the destination.
       "com.apple.screencapture"."target-screenshot" = "clipboard";
     };
@@ -282,6 +290,8 @@ in
       KeyRepeat = 2;
       InitialKeyRepeat = 15;
       ApplePressAndHoldEnabled = false;
+      # Faster, not removed: sheets and window zoom in Mac apps (default 0.2 s).
+      NSWindowResizeTime = 0.1;
       # Hold ⌃⌘ and drag anywhere in a window to move it (next login).
       NSWindowShouldDragOnGesture = true;
       _HIHideMenuBar = false; # see AutoHideMenuBarOption above
@@ -518,61 +528,20 @@ in
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
   # removed). Display: "More Space". Continuity Camera: off. Output: /tmp/mac-settings.log.
-  # AeroSpace: tiling window manager (github.com/nikitabobko/AeroSpace, MIT).
-  # Started at login by launchd and restarted if it quits; needs Accessibility
-  # permission (macOS asks once, and again after AeroSpace is updated, because
-  # its build isn't signed by a developer ID). Keys follow AeroSpace's own
-  # default config: ⌥ is the modifier. Removing this block removes it.
-  services.aerospace = {
-    enable = true;
-    settings = {
-      gaps = {
-        inner.horizontal = 8;
-        inner.vertical = 8;
-        outer.left = 8;
-        outer.right = 8;
-        outer.top = 8;
-        outer.bottom = 8;
-      };
-      # Keep the pointer on the focused display when focus moves between them.
-      on-focused-monitor-changed = [ "move-mouse monitor-lazy-center" ];
-      mode.main.binding = {
-        alt-slash = "layout tiles horizontal vertical"; # side by side / stacked
-        alt-comma = "layout accordion horizontal vertical"; # overlapping tabs
-        alt-f = "fullscreen"; # toggle; AeroSpace's own, not a macOS Space
-
-        alt-h = "focus left";
-        alt-j = "focus down";
-        alt-k = "focus up";
-        alt-l = "focus right";
-        alt-shift-h = "move left";
-        alt-shift-j = "move down";
-        alt-shift-k = "move up";
-        alt-shift-l = "move right";
-
-        alt-minus = "resize smart -50";
-        alt-equal = "resize smart +50";
-
-        alt-tab = "workspace-back-and-forth";
-        alt-shift-tab = "move-workspace-to-monitor --wrap-around next";
-        alt-shift-semicolon = "mode service";
-      }
-      # ⌥1-9: go to workspace; ⇧⌥1-9: send the window there.
-      // builtins.listToAttrs (builtins.concatMap (n: let w = toString n; in [
-        { name = "alt-${w}"; value = "workspace ${w}"; }
-        { name = "alt-shift-${w}"; value = "move-node-to-workspace ${w}"; }
-      ]) [ 1 2 3 4 5 6 7 8 9 ]);
-      # ⇧⌥; then one key, for rarer actions.
-      mode.service.binding = {
-        esc = [ "reload-config" "mode main" ];
-        r = [ "flatten-workspace-tree" "mode main" ]; # reset the layout
-        f = [ "layout floating tiling" "mode main" ]; # float / tile this window
-        backspace = [ "close-all-windows-but-current" "mode main" ];
-        alt-shift-h = [ "join-with left" "mode main" ];
-        alt-shift-j = [ "join-with down" "mode main" ];
-        alt-shift-k = [ "join-with up" "mode main" ];
-        alt-shift-l = [ "join-with right" "mode main" ];
-      };
+  # OmniWM: tiling window manager (github.com/OmniNull/OmniWM, GPL-2.0), Niri-style
+  # scrolling columns or Hyprland-style splits. nixpkgs ships the developer's
+  # signed, notarized release, so its Accessibility and Input Monitoring grants
+  # survive updates. Started here rather than by its own "Start at Login": that
+  # would record the app's Nix store path, which changes with every update.
+  # Quitting it from its menu keeps it quit until the next login; a crash
+  # restarts it. Its settings stay in the app (Settings, or
+  # ~/.config/omniwm/settings.luau), not in this repo.
+  launchd.user.agents.omniwm = {
+    command = "${pkgs.omniwm}/Applications/OmniWM.app/Contents/MacOS/OmniWM";
+    serviceConfig = {
+      RunAtLoad = true;
+      KeepAlive.SuccessfulExit = false;
+      ProcessType = "Interactive";
     };
   };
 
