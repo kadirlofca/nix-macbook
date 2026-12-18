@@ -18,7 +18,8 @@ kadir-macbook
 │   │
 │   ├── Appearance
 │   │   ├── Mode ............................. Dark (never switches automatically)
-│   │   └── Desktop picture .................. solid black                    [home.nix]
+│   │   ├── Desktop picture .................. solid black                    [home.nix]
+│   │   └── Lock screen picture .............. solid black                    [darwin.nix]
 │   │
 │   ├── Control Center / Menu bar
 │   │   ├── Auto-hide menu bar ............... in full screen only

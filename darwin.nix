@@ -352,6 +352,21 @@ in
     # A failure here only warns: it must never stop the rest of the switch.
     finder_grid || echo "warning: setting Finder's snap to grid failed"
 
+    # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
+    # update the copy the lock screen reads, so it fell back to Apple's default.
+    # Tested on macOS 26 (2026-12-18).
+    lock_uuid=$(dscl . -read /Users/${user} GeneratedUID | awk '{ print $2 }')
+    lock_dir="/Library/Caches/Desktop Pictures/$lock_uuid"
+    lock_src="/System/Library/Desktop Pictures/Solid Colors/Black.png"
+    if [ -n "$lock_uuid" ] && ! cmp -s "$lock_src" "$lock_dir/lockscreen.png"; then
+      mkdir -p "$lock_dir"
+      chown ${user}:_securityagent "$lock_dir"
+      chmod 750 "$lock_dir"
+      cp "$lock_src" "$lock_dir/lockscreen.png"
+      chown ${user}:_securityagent "$lock_dir/lockscreen.png"
+      chmod 644 "$lock_dir/lockscreen.png"
+    fi
+
     # Lock Screen: require password 1 minute after the screen saver starts or the
     # display turns off. macOS 13+ ignores the old com.apple.screensaver keys;
     # only sysadminctl changes it, and it needs the user's password. So: set it
