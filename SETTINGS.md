@@ -176,6 +176,16 @@ kadir-macbook
 │   │   ├── WhatsApp
 │   │   └── Yubico Authenticator
 │   │
+│   ├── AeroSpace (tiling window manager; Nix, started at login)          [darwin.nix]
+│   │   ├── Modifier ......................... ⌥ (Option)
+│   │   ├── Focus / move window .............. ⌥ H J K L / ⇧⌥ H J K L
+│   │   ├── Workspaces ....................... ⌥1-9 go, ⇧⌥1-9 send window
+│   │   ├── Layout ........................... ⌥/ tiles, ⌥, accordion, ⌥F fullscreen
+│   │   ├── Resize ........................... ⌥- / ⌥=
+│   │   ├── Service mode (⇧⌥;) ............... Esc reload, R reset layout,
+│   │   │                                      F float/tile window, ⌫ close others
+│   │   └── Gaps ............................. 8 px
+│   │
 │   └── Zen Browser                                                       [home.nix]
 │       ├── Install .......................... Nix, Apple signature kept
 │       ├── Extensions (forced)
@@ -256,7 +266,7 @@ kadir-macbook
 
 ## Not set by this config
 
-Privacy permissions (microphone, accessibility, and so on), sign-ins, Location
+Privacy permissions (microphone, accessibility — AeroSpace needs it — and so on), sign-ins, Location
 Services, LeechBlock block lists, Zen pinned tabs, SSH keys, Docker's memory and
 disk limits, Control Center layout, Xcode, DaVinci Resolve. Also: "Allow
 notifications from iPhone" and its sounds (protected store), "Share iCloud
