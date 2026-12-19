@@ -1,0 +1,108 @@
+{
+  "document": {
+    "block_prefix": "\n",
+    "block_suffix": "\n",
+    "color": "#E0E0E0",
+    "margin": 2
+  },
+  "block_quote": {
+    "color": "#A8A8A8",
+    "italic": true,
+    "indent": 2
+  },
+  "paragraph": {},
+  "list": {
+    "level_indent": 2
+  },
+  "heading": {
+    "block_suffix": "\n",
+    "color": "#F2F2F2",
+    "bold": true
+  },
+  "h1": {
+    "prefix": " ",
+    "suffix": " ",
+    "color": "#121212",
+    "background_color": "#C9B8E8",
+    "bold": true
+  },
+  "h2": {
+    "prefix": "## ",
+    "color": "#C9B8E8"
+  },
+  "h3": {
+    "prefix": "### ",
+    "color": "#B8CFE8"
+  },
+  "h4": {
+    "prefix": "#### "
+  },
+  "h5": {
+    "prefix": "##### "
+  },
+  "h6": {
+    "prefix": "###### ",
+    "color": "#A8A8A8",
+    "bold": false
+  },
+  "text": {},
+  "strikethrough": {
+    "crossed_out": true
+  },
+  "emph": {
+    "italic": true
+  },
+  "strong": {
+    "bold": true,
+    "color": "#F2F2F2"
+  },
+  "hr": {
+    "color": "#555555",
+    "format": "\n────────\n"
+  },
+  "item": {
+    "block_prefix": "• "
+  },
+  "enumeration": {
+    "block_prefix": ". "
+  },
+  "task": {
+    "ticked": "[✓] ",
+    "unticked": "[ ] "
+  },
+  "link": {
+    "color": "#8FB4D8",
+    "underline": true
+  },
+  "link_text": {
+    "color": "#B8CFE8",
+    "bold": true
+  },
+  "image": {
+    "color": "#8FB4D8",
+    "underline": true
+  },
+  "image_text": {
+    "color": "#A8A8A8",
+    "format": "Image: {{.text}} →"
+  },
+  "code": {
+    "prefix": " ",
+    "suffix": " ",
+    "color": "#E8C9A8",
+    "background_color": "#262626"
+  },
+  "code_block": {
+    "color": "#C8C8C8",
+    "margin": 2,
+    "theme": "github-dark"
+  },
+  "table": {},
+  "definition_list": {},
+  "definition_term": {},
+  "definition_description": {
+    "block_prefix": "\n🠶 "
+  },
+  "html_block": {},
+  "html_span": {}
+}

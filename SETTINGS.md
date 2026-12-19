@@ -233,7 +233,8 @@ kadir-macbook
 │           └── Theme ........................ follows the system
 │
 ├── Terminal and developer tools                                          [home.nix]
-│   ├── Ghostty .............................. Fahrenheit theme, true black background, font 15.6 pt (120%)
+│   ├── Ghostty .............................. Fahrenheit theme on #121212 (very dark grey),
+│   │                                          font 15.6 pt (120%), line height +25% (≈1.5)
 │   ├── zsh
 │   │   ├── `update` ......................... update now (sudo nix-macbook-update --now)
 │   │   └── New terminals .................... show a red line while the last update has failed
@@ -247,7 +248,8 @@ kadir-macbook
 │   │   ├── GitHub ........................... fetch over HTTPS, push over SSH
 │   │   ├── Signing .......................... SSH key ready, off until turned on
 │   │   └── Ignored everywhere ............... .DS_Store, .direnv/
-│   ├── glow ................................. Markdown reader: glow FILE.md
+│   ├── glow ................................. Markdown reader: glow FILE.md; ~66 chars a
+│   │                                          line, off-white text, pager (glow/reading.json)
 │   ├── gh (GitHub CLI) ...................... SSH protocol, answers git's HTTPS logins
 │   ├── Telemetry off ........................ Homebrew analytics; Claude Code
 │   │                                          telemetry and error reports   [darwin.nix]

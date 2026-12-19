@@ -7,6 +7,27 @@
     pkgs.glow # Markdown reader for the terminal: glow README.md
   ];
 
+  # glow: tuned for reading (researched 2026-12-19). About 66-68 characters of
+  # text per line (width 72 minus the style's 2-column margins), off-white
+  # text, muted accents, long files in a pager. Style: glow/reading.json.
+  # Remote images stay off: loading them shares your IP with their host.
+  home.file."Library/Preferences/glow/reading.json".source = ./glow/reading.json;
+  home.file."Library/Preferences/glow/glow.yml" = {
+    force = true; # replaces the default file glow writes on first run
+    text = ''
+      style: "${config.home.homeDirectory}/Library/Preferences/glow/reading.json"
+      width: 72
+      pager: true
+      mouse: true
+      all: false
+      showLineNumbers: false
+      preserveNewLines: false
+      images: true
+      imageMaxRows: 20
+      loadRemoteImages: false
+    '';
+  };
+
   # direnv's hooks need home-manager to manage the shell
   programs.zsh = {
     enable = true;
@@ -74,6 +95,11 @@
       theme = "Fahrenheit";
       # 120% of Ghostty's default 13 pt. ⌘+/⌘- still zoom from here, ⌘0 resets to it.
       font-size = 15.6;
+      # Reading comfort (researched 2026-12-19): about 1.5 line height, and a
+      # very dark grey instead of pure black, which glows less around text and
+      # avoids OLED smear when scrolling. Replaces the theme's #000000.
+      adjust-cell-height = "25%";
+      background = "#121212";
     };
   };
 
