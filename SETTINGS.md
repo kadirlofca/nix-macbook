@@ -22,7 +22,7 @@ kadir-macbook
 │   │   └── Lock screen picture .............. solid black                    [darwin.nix]
 │   │
 │   ├── Control Center / Menu bar
-│   │   ├── Auto-hide menu bar ............... in full screen only
+│   │   ├── Auto-hide menu bar ............... always
 │   │   ├── Clock ............................ day of week, date when space allows,
 │   │   │                                      12-hour with AM/PM, no seconds, digital
 │   │   ├── Shown

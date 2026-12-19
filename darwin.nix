@@ -243,9 +243,10 @@ in
     };
     CustomUserPreferences = {
       "com.apple.controlcenter" = {
-        # Menu bar hides only in full screen.
-        # 0 never, 1 always, 2 in full screen only, 3 on the desktop only.
-        AutoHideMenuBarOption = 2;
+        # Menu bar always hides automatically.
+        # 0 always, 1 on the desktop only, 2 in full screen only, 3 never
+        # (checked in System Settings on macOS 27.3).
+        AutoHideMenuBarOption = 0;
         "NSStatusItem VisibleCC Clock" = true;
         "NSStatusItem VisibleCC Battery" = true;
         "NSStatusItem VisibleCC BentoBox-0" = true; # the Control Center icon
@@ -301,7 +302,7 @@ in
       NSWindowResizeTime = 0.1;
       # Hold ⌃⌘ and drag anywhere in a window to move it (next login).
       NSWindowShouldDragOnGesture = true;
-      _HIHideMenuBar = false; # see AutoHideMenuBarOption above
+      _HIHideMenuBar = true; # see AutoHideMenuBarOption above
 
       AppleInterfaceStyle = "Dark";
       AppleInterfaceStyleSwitchesAutomatically = false;
