@@ -314,9 +314,9 @@ in
         allowApplePersonalizedAdvertising = false; # Personalized Ads
         allowIdentifierForAdvertising = false;
       };
-      # Desktop & Dock → Dim widgets on desktop: Always. 0 automatic, 1 always
-      # (checked in System Settings on macOS 27.3).
-      "com.apple.widgets".widgetAppearance = 1;
+      # Desktop & Dock → Dim widgets on desktop: Always. 0 always, 1 never,
+      # 2 automatically (each checked in System Settings on macOS 27.3).
+      "com.apple.widgets".widgetAppearance = 0;
       # Wallpaper → Clock Appearance: the serif font (New York), weight 10% of
       # the maximum (the weight runs to 1000, like the system font's weight axis).
       "com.apple.loginwindow" = {
