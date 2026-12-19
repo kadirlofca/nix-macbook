@@ -198,10 +198,12 @@ kadir-macbook
 │       ├── Install .......................... Nix, Apple signature kept
 │       ├── Extensions (forced)
 │       │   ├── AdBlocker for YouTube
-│       │   └── LeechBlock NG
+│       │   ├── LeechBlock NG
+│       │   └── iCloud Passwords (Apple Passwords)
 │       ├── Mod .............................. Left close button
 │       ├── Search engine .................... DuckDuckGo
 │       ├── Telemetry and studies ............ off (policies)
+│       ├── Built-in password manager ........ off (policy); passwords come from Apple
 │       ├── Containers
 │       │   ├── Personal (blue, fingerprint)
 │       │   └── Work (orange, briefcase)

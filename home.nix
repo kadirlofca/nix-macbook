@@ -107,6 +107,9 @@
     # No telemetry, health reports or studies (Firefox enterprise policies).
     policies.DisableTelemetry = true;
     policies.DisableFirefoxStudies = true;
+    # Passwords come from Apple Passwords (iCloud Passwords add-on below);
+    # Zen's own password manager is off, so it never saves a copy.
+    policies.PasswordManagerEnabled = false;
 
     policies.ExtensionSettings = builtins.mapAttrs (_: slug: {
       install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
@@ -115,6 +118,7 @@
       # Slugs checked against the addons.mozilla.org API by extension ID.
       "jid1-q4sG8pYhq8KGHs@jetpack" = "adblock-for-youtube"; # AdBlocker for YouTube
       "leechblockng@proginosko.com" = "leechblock-ng"; # LeechBlock NG
+      "password-manager-firefox-extension@apple.com" = "icloud-passwords"; # iCloud Passwords (Apple)
     };
 
     profiles.default = {
