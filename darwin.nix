@@ -458,6 +458,47 @@ in
     # Spotlight's menu bar icon is Spotlight's own setting on macOS 26.
     as_primary_user defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
 
+    # Window shortcuts macOS would otherwise compete with OmniWM for, off.
+    # System Settings > Keyboard > Keyboard Shortcuts keeps them as numbered
+    # symbolic hotkeys (numbers and keys from KeyboardSettings.appex's
+    # DefaultShortcutsTable.xml, macOS 27.3). -dict-add leaves the others alone.
+    hotkey_off() { # id char keycode modifiers
+      as_primary_user defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$1" \
+        "{ enabled = 0; value = { parameters = ($2, $3, $4); type = standard; }; }"
+    }
+    hotkey_off 27 96 50 1048576            # ⌘` move focus to next window
+    hotkey_off 36 65535 103 8388608        # F11 show desktop
+    hotkey_off 37 65535 103 8519680        #   (its slow-motion ⇧ variant)
+    hotkey_off 233 109 46 1048576          # ⌘M minimize
+    hotkey_off 237 102 3 8650752           # Globe-⌃F fill
+    hotkey_off 238 99 8 8650752            # Globe-⌃C center
+    hotkey_off 240 65535 123 8650752       # Globe-⌃← left half
+    hotkey_off 241 65535 124 8650752       # Globe-⌃→ right half
+    hotkey_off 242 65535 126 8650752       # Globe-⌃↑ top half
+    hotkey_off 243 65535 125 8650752       # Globe-⌃↓ bottom half
+    hotkey_off 248 65535 123 8781824       # Globe-⌃⇧← arrange left & right
+    hotkey_off 249 65535 124 8781824       # Globe-⌃⇧→ arrange right & left
+    hotkey_off 250 65535 126 8781824       # Globe-⌃⇧↑ arrange top & bottom
+    hotkey_off 251 65535 125 8781824       # Globe-⌃⇧↓ arrange bottom & top
+    as_primary_user /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || true
+
+    # Menu-item shortcuts (App Shortcuts, all apps): ⌃⌘F full screen, ⌥⌘H hide
+    # others, ⌘M minimize, and ⌘H "Hide <app>", whose title differs per app,
+    # so one entry per installed app. '\0' (defaults stores a NUL) leaves the
+    # item with no usable key; tested with a small AppKit program, 2026-12-19.
+    # Apps pick this up when they next start.
+    menu_off=("Enter Full Screen" '\0' "Exit Full Screen" '\0' "Hide Others" '\0' "Minimize" '\0')
+    for app in /Applications/*.app /Applications/*/*.app /System/Applications/*.app \
+      /System/Applications/*/*.app "${home}/Applications/Home Manager Apps"/*.app \
+      /System/Library/CoreServices/Finder.app; do
+      [ -d "$app" ] || continue
+      for name in "$(basename "$app" .app)" \
+        "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Contents/Info.plist" 2>/dev/null)"; do
+        [ -n "$name" ] && menu_off+=("Hide $name" '\0')
+      done
+    done
+    as_primary_user defaults write -g NSUserKeyEquivalents -dict-add "''${menu_off[@]}"
+
     # Finder: snap to grid on the desktop and in icon view. These sit in nested
     # dictionaries that `defaults write` can only replace whole, so edit a copy
     # with PlistBuddy and import it back. Folders with their own saved view keep
@@ -595,8 +636,8 @@ in
 
   # Display, keyboard backlight, Night Shift and charge limit, at every login and
   # whenever a switch changes these values. Display: no automatic brightness.
-  # Keyboard: no adjusting to low light, brightness 0, off after 5 s
-  # without input. Night Shift: sunset to sunrise (needs Location Services for
+  # Keyboard: adjusts in low light, brightness 1/16 (the lowest step of the
+  # brightness keys above off), off after 5 s without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
   # removed). Display: "Default" resolution. Continuity Camera: off. Output: /tmp/mac-settings.log.
@@ -618,7 +659,7 @@ in
   };
 
   launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 0 --keyboard-brightness 0 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
+    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-brightness 0.0625 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
     serviceConfig = {
       RunAtLoad = true;
       StandardOutPath = "/tmp/mac-settings.log";

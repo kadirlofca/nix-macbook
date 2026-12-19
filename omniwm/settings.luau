@@ -191,7 +191,7 @@ local settings: OmniWMSettings = {
         overviewGestureEnabled = false,
         overviewGestureFingerCount = 4,
         scrollEnabled = true,
-        scrollModifierKey = "optionShift",
+        scrollModifierKey = "controlOptionCommandShift",
         scrollSensitivity = 5,
         trackpadScrollStyle = "snap",
         windowGestureSensitivity = 1,
@@ -294,75 +294,75 @@ local settings: OmniWMSettings = {
             id = "assignFocusedWindowToScratchpad.10",
         },
         {
-            binding = "Control+Option+1",
+            binding = "Unassigned",
             id = "switchWorkspace.0",
         },
         {
-            binding = "Control+Option+Shift+1",
+            binding = "Unassigned",
             id = "moveToWorkspace.0",
         },
         {
-            binding = "Control+Option+2",
+            binding = "Unassigned",
             id = "switchWorkspace.1",
         },
         {
-            binding = "Control+Option+Shift+2",
+            binding = "Unassigned",
             id = "moveToWorkspace.1",
         },
         {
-            binding = "Control+Option+3",
+            binding = "Unassigned",
             id = "switchWorkspace.2",
         },
         {
-            binding = "Control+Option+Shift+3",
+            binding = "Unassigned",
             id = "moveToWorkspace.2",
         },
         {
-            binding = "Control+Option+4",
+            binding = "Unassigned",
             id = "switchWorkspace.3",
         },
         {
-            binding = "Control+Option+Shift+4",
+            binding = "Unassigned",
             id = "moveToWorkspace.3",
         },
         {
-            binding = "Control+Option+5",
+            binding = "Unassigned",
             id = "switchWorkspace.4",
         },
         {
-            binding = "Control+Option+Shift+5",
+            binding = "Unassigned",
             id = "moveToWorkspace.4",
         },
         {
-            binding = "Control+Option+6",
+            binding = "Unassigned",
             id = "switchWorkspace.5",
         },
         {
-            binding = "Control+Option+Shift+6",
+            binding = "Unassigned",
             id = "moveToWorkspace.5",
         },
         {
-            binding = "Control+Option+7",
+            binding = "Unassigned",
             id = "switchWorkspace.6",
         },
         {
-            binding = "Control+Option+Shift+7",
+            binding = "Unassigned",
             id = "moveToWorkspace.6",
         },
         {
-            binding = "Control+Option+8",
+            binding = "Unassigned",
             id = "switchWorkspace.7",
         },
         {
-            binding = "Control+Option+Shift+8",
+            binding = "Unassigned",
             id = "moveToWorkspace.7",
         },
         {
-            binding = "Control+Option+9",
+            binding = "Unassigned",
             id = "switchWorkspace.8",
         },
         {
-            binding = "Control+Option+Shift+9",
+            binding = "Unassigned",
             id = "moveToWorkspace.8",
         },
         {
@@ -1206,7 +1206,7 @@ local settings: OmniWMSettings = {
             id = "toggleWorkspaceLayout",
         },
         {
-            binding = "Control+Option+Shift+O",
+            binding = "Unassigned",
             id = "toggleOverview",
         },
         {

@@ -98,9 +98,12 @@ kadir-macbook
 │   │   ├── Key repeat rate .................. fast (2)
 │   │   ├── Delay until repeat ............... short (15)
 │   │   ├── Press and hold for accents ....... off (holding a key repeats it)
-│   │   ├── Backlight in low light ........... no automatic adjusting  [tools/mac-settings.m]
-│   │   ├── Backlight brightness ............. 0
+│   │   ├── Backlight in low light ........... adjusts automatically  [tools/mac-settings.m]
+│   │   ├── Backlight brightness ............. 1/16 (lowest step above off)
 │   │   ├── Backlight off after .............. 5 seconds of inactivity
+│   │   ├── Shortcuts off .................... F11 show desktop; Globe-⌃ fill, center,
+│   │   │                                      halves, Globe-⌃⇧ arrange; ⌘` next window;
+│   │   │                                      ⌘M, ⌘H, ⌥⌘H, ⌃⌘F (menu items, all apps)
 │   │   └── Text input
 │   │       ├── Auto-capitalize .............. off
 │   │       ├── Double space for period ...... off
@@ -199,8 +202,8 @@ kadir-macbook
 │   │   │                                      at the end in the order they opened (init.luau)
 │   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option), so ⌥ keeps moving by
 │   │   │                                      word in text; only: focus ←↑↓→, move ⇧←↑↓→,
-│   │   │                                      workspaces 1-9 / ⇧1-9, overview ⇧O,
 │   │   │                                      raise floating ⇧R; the rest unassigned
+│   │   ├── Mouse-wheel column scroll ........ ⌃⌥⇧⌘ + wheel (in effect off; no "off" value)
 │   │   ├── Gaps ............................. none
 │   │   ├── Animation speed .................. 1.5×
 │   │   └── Displays have separate Spaces .... on (required)

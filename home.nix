@@ -128,6 +128,9 @@
   # repo. The repo wins: every switch puts this file back (force replaces the
   # copy OmniWM writes when you change its Settings window), so make lasting
   # changes in omniwm/settings.luau. OmniWM reloads the file when it changes.
+  # Unbound there on purpose: workspace switch/move (⌃⌥[⇧] 1–9) and overview.
+  # Mouse-wheel column scrolling has no "off" (turning off scrollEnabled would
+  # also stop the three-finger swipe), so its modifier is ⌃⌥⇧⌘, never pressed.
   xdg.configFile."omniwm/settings.luau" = {
     source = ./omniwm/settings.luau;
     force = true;
