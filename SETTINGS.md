@@ -189,7 +189,8 @@ kadir-macbook
 │   │   │                                      every window is full width minus 5% for each 
 │   │   │                                      side that has a neighbour, which peeks in there;
 │   │   │                                      the others wait off screen; others dimmed 10%;
-│   │   │                                      presets ½ ⅔ full; no wrap-around at the ends
+│   │   │                                      presets ½ ⅔ full; no wrap-around at the ends;
+│   │   │                                      no arrow or scrolling when hovering an edge
 │   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option), so ⌥ keeps moving by
 │   │   │                                      word in text; only: focus ←↑↓→, move ⇧←↑↓→,
 │   │   │                                      workspaces 1-9 / ⇧1-9, overview ⇧O,
