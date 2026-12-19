@@ -214,7 +214,8 @@ kadir-macbook
 │       │   ├── AdBlocker for YouTube
 │       │   ├── LeechBlock NG
 │       │   ├── iCloud Passwords (Apple Passwords)
-│       │   ├── uBlock Origin
+│       │   ├── uBlock Origin ................... defaults + AdGuard Ads, URL tracking, phishing,
+│       │   │                                      annoyances (cookies, pop-ups, widgets, prompts)
 │       │   └── Auto Tab Discard ................. unloads tabs idle 1 hour; no 💤 in titles
 │       ├── Mod .............................. Left close button
 │       ├── Search engine .................... DuckDuckGo

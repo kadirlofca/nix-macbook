@@ -187,6 +187,25 @@
         period = 3600; # unload tabs idle for 1 hour
         prepends = ""; # no 💤 in front of an unloaded tab's title
       };
+      # uBlock Origin's filter lists, re-applied every time it starts (the repo
+      # wins over its dashboard). Keys from its assets/assets.json (1.77.4).
+      "uBlock0@raymondhill.net".toOverwrite.filterLists = [
+        # uBO's defaults ("user-filters" keeps My filters on)
+        "user-filters" "ublock-filters" "ublock-badware" "ublock-privacy"
+        "ublock-unbreak" "ublock-quick-fixes" "easylist" "easyprivacy"
+        "urlhaus-1" "plowe-0"
+        # more ads, URL tracking parameters, phishing
+        "adguard-generic" "adguard-spyware-url" "curben-phishing"
+        # annoyances: cookie notices, pop-ups, social/chat/AI widgets, newsletter
+        # and notification prompts, app banners. Not Anti-Facebook (breaks
+        # Facebook logins and embeds).
+        "adguard-cookies" "ublock-cookies-adguard" "fanboy-cookiemonster"
+        "ublock-cookies-easylist" "adguard-social" "fanboy-social"
+        "adguard-popup-overlays" "adguard-mobile-app-banners"
+        "adguard-other-annoyances" "adguard-widgets" "easylist-annoyances"
+        "easylist-chat" "fanboy-ai-suggestions" "easylist-newsletters"
+        "easylist-notifications" "ublock-annoyances"
+      ];
     };
 
     profiles.default = {
