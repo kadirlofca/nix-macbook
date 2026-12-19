@@ -78,6 +78,7 @@ let
   # longer reload (and kill) the job that is running it. UNTESTED.
   nixMacbookUpdate = pkgs.writeShellScriptBin "nix-macbook-update" ''
     export PATH=/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    export HOME=/var/root # sudo keeps the user's HOME; Nix warns about it
     user=${user}
     repo=${repo}
     stamp=/var/db/auto-update.last-success
@@ -94,8 +95,8 @@ let
 
     # The report entry (see nix-macbook-report): this run's details collect in
     # $rep; report() puts them under a heading with the outcome.
-    trigger=manual
-    [ -t 1 ] || trigger="daily job"
+    trigger="daily job"
+    [ "$1" = "--now" ] && trigger=manual
     rep=$(mktemp)
     report() {
       { echo "## $(date '+%Y-%m-%d %H:%M') · Update ($trigger): $1"; echo; cat "$rep"; } \
@@ -175,16 +176,21 @@ let
     if [ -n "$(as_user git status --porcelain)" ]; then
       fail "Repo has uncommitted changes, update skipped."
     fi
-    head_before=$(as_user git rev-parse HEAD)
     if as_user git rev-parse --verify --quiet '@{u}' >/dev/null; then
       if [ "$(as_user git rev-list --count 'HEAD..@{u}')" != 0 ]; then
         as_user git merge --ff-only '@{u}' || fail "Repo diverged from origin, update skipped."
       fi
     fi
+    # Commits applied: those since the commit the running system was built from.
+    applied=$(sed -n 's/.*"configurationRevision": *"\([0-9a-f]*\)".*/\1/p' /run/current-system/darwin-version.json)
     {
-      echo "**Commits pulled:**"
+      echo "**Commits applied:**"
       echo
-      as_user git log --no-decorate --format='- `%h` %s' "$head_before..HEAD" | grep . || echo "- none"
+      if [ -n "$applied" ] && as_user git cat-file -e "$applied^{commit}" 2>/dev/null; then
+        as_user git log --no-decorate --format='- `%h` %s' "$applied..HEAD" | grep . || echo "- none"
+      else
+        as_user git log --no-decorate --format='- `%h` %s' -1
+      fi
       echo
     } >> "$rep"
 

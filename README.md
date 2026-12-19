@@ -31,7 +31,7 @@ GitHub's standard runners because the repo is public.
 
 A failed Mac update shows an alert and a red line in every new terminal until the
 next success. Every update and cleanup, including skipped and failed runs, is
-recorded in `~/Downloads/nix-macbook-report.md` (newest first: commits pulled,
+recorded in `~/Downloads/nix-macbook-report.md` (newest first: commits applied,
 package and Homebrew changes, errors; a copy stays in `/var/log`). Raw log:
 `/var/log/auto-update.log`. A failed GitHub update is emailed
 to you, and the Mac stays on the last good versions.
