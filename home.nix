@@ -159,14 +159,10 @@
       # Zen rewrites containers.json as a real file; force keeps switches from
       # tripping over it.
       containersForce = true;
-      # Names for ids 1-4 are Firefox's defaults; the profile only stored
-      # their icon and colour.
+      # Only Personal and Work; containersForce removes any others.
       containers = {
         Personal = { id = 1; icon = "fingerprint"; color = "blue"; };
         Work = { id = 2; icon = "briefcase"; color = "orange"; };
-        Banking = { id = 3; icon = "dollar"; color = "green"; };
-        Shopping = { id = 4; icon = "cart"; color = "pink"; };
-        DC = { id = 6; icon = "fence"; color = "red"; };
       };
 
       spaces = {

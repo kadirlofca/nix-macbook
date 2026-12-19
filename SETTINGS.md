@@ -204,10 +204,7 @@ kadir-macbook
 │       ├── Telemetry and studies ............ off (policies)
 │       ├── Containers
 │       │   ├── Personal (blue, fingerprint)
-│       │   ├── Work (orange, briefcase)
-│       │   ├── Banking (green, dollar)
-│       │   ├── Shopping (pink, cart)
-│       │   └── DC (red, fence)
+│       │   └── Work (orange, briefcase)
 │       ├── Spaces
 │       │   └── Personal (Personal container, dark grey gradient)
 │       ├── On close ......................... clears form history only
