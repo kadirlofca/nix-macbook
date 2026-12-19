@@ -487,14 +487,18 @@ in
     # so one entry per installed app. '\0' (defaults stores a NUL) leaves the
     # item with no usable key; tested with a small AppKit program, 2026-12-19.
     # Apps pick this up when they next start.
-    menu_off=("Enter Full Screen" '\0' "Exit Full Screen" '\0' "Hide Others" '\0' "Minimize" '\0')
+    # Keys go in double quotes: defaults parses its arguments as plists, and a
+    # title like "Hide Zen Browser (Beta)" would otherwise read as an array.
+    menu_off=()
+    menu_key() { local k=''${1//\\/\\\\}; menu_off+=("\"''${k//\"/\\\"}\"" '\0'); }
+    for t in "Enter Full Screen" "Exit Full Screen" "Hide Others" "Minimize"; do menu_key "$t"; done
     for app in /Applications/*.app /Applications/*/*.app /System/Applications/*.app \
       /System/Applications/*/*.app "${home}/Applications/Home Manager Apps"/*.app \
       /System/Library/CoreServices/Finder.app; do
       [ -d "$app" ] || continue
       for name in "$(basename "$app" .app)" \
         "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Contents/Info.plist" 2>/dev/null)"; do
-        [ -n "$name" ] && menu_off+=("Hide $name" '\0')
+        [ -n "$name" ] && menu_key "Hide $name"
       done
     done
     as_primary_user defaults write -g NSUserKeyEquivalents -dict-add "''${menu_off[@]}"
