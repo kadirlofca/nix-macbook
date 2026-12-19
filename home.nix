@@ -173,6 +173,20 @@
       "jid1-q4sG8pYhq8KGHs@jetpack" = "adblock-for-youtube"; # AdBlocker for YouTube
       "leechblockng@proginosko.com" = "leechblock-ng"; # LeechBlock NG
       "password-manager-firefox-extension@apple.com" = "icloud-passwords"; # iCloud Passwords (Apple)
+      "uBlock0@raymondhill.net" = "ublock-origin"; # uBlock Origin (Mozilla Recommended)
+      # Auto Tab Discard (Mozilla Recommended): unloads idle tabs on a timer.
+      # Zen has no timer of its own since 1.12.9b, and Firefox's low-memory
+      # unloader is off on macOS (browser.lowMemoryResponseMask = 0, kept so).
+      "{c2c003ee-bd69-42a2-b0e9-6f34222cb046}" = "auto-tab-discard";
+    };
+
+    # Extension settings through managed storage (the extension's schema.json
+    # lists what it accepts). Changes made in its options page still win.
+    policies."3rdparty".Extensions = {
+      "{c2c003ee-bd69-42a2-b0e9-6f34222cb046}" = {
+        period = 3600; # unload tabs idle for 1 hour
+        prepends = ""; # no 💤 in front of an unloaded tab's title
+      };
     };
 
     profiles.default = {
