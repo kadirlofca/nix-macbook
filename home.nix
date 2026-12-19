@@ -1,22 +1,14 @@
+# kadirlofca's own settings; shared ones are in home-common.nix.
 { config, pkgs, ... }: {
-  home.stateVersion = "26.05";
+  imports = [ ./home-common.nix ];
 
   # Toolchains live in per-project flakes (loaded by direnv), not here.
   home.packages = [ ];
 
-  # direnv's hooks need home-manager to manage the shell
   programs.zsh = {
-    enable = true;
     # Runs the same updater as the daily job (repo checks, pull, switch), right
     # now and under the same lock.
     shellAliases.update = "sudo nix-macbook-update --now";
-    # Shown in every new terminal while the last update has failed.
-    initContent = ''
-      if [[ -r /var/db/nix-macbook-update.failed ]]; then
-        print -P "%F{red}nix-macbook: last update failed:%f $(< /var/db/nix-macbook-update.failed)"
-        print "  Log: /var/log/auto-update.log   Retry: update"
-      fi
-    '';
   };
 
   programs.git = {
@@ -26,13 +18,6 @@
         name = "Kadir Lofca";
         email = "kadirlofca@outlook.com";
       };
-      init.defaultBranch = "main";
-      pull.rebase = true;
-      rebase.autoStash = true;
-      push.autoSetupRemote = true;
-      fetch.prune = true;
-      diff.algorithm = "histogram";
-      merge.conflictStyle = "zdiff3";
       # Clone and fetch GitHub over HTTPS (no key needed, which the unattended
       # updater relies on), push over SSH. SSH keys are set up by hand.
       url."git@github.com:".pushInsteadOf = "https://github.com/";
@@ -44,7 +29,6 @@
       key = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
       signByDefault = false;
     };
-    ignores = [ ".DS_Store" ".direnv/" ];
   };
 
   # GitHub CLI. Log in once by hand: gh auth login. Clones over SSH, matching
@@ -54,45 +38,6 @@
     enable = true;
     gitCredentialHelper.enable = true; # adds the same credential lines through home-manager
     settings.git_protocol = "ssh";
-  };
-
-  # programs.desktoppr is on home-manager master; its options live under `settings`
-  # (checked in the module source). Uses Apple's built-in black image because the
-  # module has no true solid-color mode.
-  # Ghostty (installed by the Homebrew cask in darwin.nix; package = null keeps
-  # home-manager from installing a second copy). Written to
-  # ~/.config/ghostty/config. Reload in Ghostty with ⇧⌘, (or open a new window).
-  programs.ghostty = {
-    enable = true;
-    package = null;
-    settings = {
-      # Tokyo Night Night's colours on true black: OLED pixels stay off, and it
-      # matches the black wallpaper.
-      theme = "TokyoNight Night";
-      background = "#000000";
-    };
-  };
-
-  # OmniWM's settings (the app itself is in darwin.nix), from omniwm/ in this
-  # repo. The repo wins: every switch puts this file back (force replaces the
-  # copy OmniWM writes when you change its Settings window), so make lasting
-  # changes in omniwm/settings.luau. OmniWM reloads the file when it changes.
-  xdg.configFile."omniwm/settings.luau" = {
-    source = ./omniwm/settings.luau;
-    force = true;
-  };
-  # OmniWM script: a focused window grows to full width minus the edge peeks.
-  xdg.configFile."omniwm/init.luau" = {
-    source = ./omniwm/init.luau;
-    force = true;
-  };
-
-  programs.desktoppr = {
-    enable = true;
-    settings = {
-      picture = "/System/Library/Desktop Pictures/Solid Colors/Black.png";
-      scale = "fill";
-    };
   };
 
   # Zen is installed by this module (zen-browser-flake), not by a Homebrew cask.
@@ -190,10 +135,5 @@
         };
       };
     };
-  };
-
-  programs.direnv = {
-    enable = true;
-    nix-direnv.enable = true;
   };
 }

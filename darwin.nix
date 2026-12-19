@@ -153,6 +153,12 @@ in
     name = user;
     inherit home;
   };
+  # Work user: home-manager needs its home path. Not in users.knownUsers, so
+  # nix-darwin doesn't create or delete the account itself.
+  users.users.d2sol = {
+    name = "d2sol";
+    home = "/Users/d2sol";
+  };
 
   security.pam.services.sudo_local.touchIdAuth = true;
 
@@ -582,5 +588,8 @@ in
     backupFileExtension = "backup";
     overwriteBackup = true; # a stale .backup must not abort every nightly switch
     users.${user} = import ./home.nix;
+    # The work user (standard, non-admin); see home-d2sol.nix. The account is
+    # made by hand in System Settings → Users & Groups.
+    users.d2sol = import ./home-d2sol.nix;
   };
 }
