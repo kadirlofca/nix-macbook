@@ -1,4 +1,4 @@
-{ lib, pkgs, user, host, repoUrl, ... }:
+{ config, lib, pkgs, user, host, repoUrl, ... }:
 let
   # user and host come from flake.nix (specialArgs).
   home = "/Users/${user}";
@@ -590,6 +590,51 @@ in
     users.${user} = import ./home.nix;
     # The work user (standard, non-admin); see home-d2sol.nix. The account is
     # made by hand in System Settings → Users & Groups.
-    users.d2sol = import ./home-d2sol.nix;
+    users.d2sol = { lib, ... }:
+      let
+        d = config.system.defaults;
+        # Unset options are null. expose-group-by-app is nix-darwin's old name
+        # for expose-group-apps; reading it only prints a rename warning.
+        clean = lib.filterAttrs (n: v: n != "expose-group-by-app" && v != null);
+      in {
+        imports = [ ./home-d2sol.nix ];
+
+        # nix-darwin writes system.defaults (Dock, Finder, keyboard, trackpad,
+        # menu bar, screenshots...) only for the primary user. Write the same
+        # values for d2sol, read from system.defaults above, so the two users
+        # can't drift apart. Same domains nix-darwin writes to.
+        targets.darwin.defaults = lib.recursiveUpdate {
+          "com.apple.dock" = clean d.dock;
+          "com.apple.finder" = clean d.finder;
+          "com.apple.screencapture" = clean d.screencapture;
+          "com.apple.menuextra.clock" = clean d.menuExtraClock;
+          "com.apple.WindowManager" = clean d.WindowManager;
+          "com.apple.spaces" = clean d.spaces;
+          "com.apple.AppleMultitouchTrackpad" = clean d.trackpad;
+          "com.apple.driver.AppleBluetoothMultitouch.trackpad" = clean d.trackpad;
+          NSGlobalDomain = clean d.NSGlobalDomain;
+        } d.CustomUserPreferences;
+
+        # The ByHost menu bar items postActivation writes for the primary user.
+        targets.darwin.currentHostDefaults = {
+          "com.apple.controlcenter" = {
+            BatteryShowPercentage = false;
+            Sound = 2;
+          } // lib.genAttrs
+            [ "WiFi" "Bluetooth" "AirDrop" "FocusModes" "NowPlaying" "Spotlight" "VoiceControl" ]
+            (_: 8);
+          "com.apple.Spotlight".MenuItemHidden = true;
+        };
+
+        # Ghostty opens .command/.tool scripts and executables, as for the
+        # primary user (postActivation).
+        home.activation.ghosttyDefault = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          if [ -d /Applications/Ghostty.app ]; then
+            for type in .command .tool public.unix-executable; do
+              ${pkgs.duti}/bin/duti -s com.mitchellh.ghostty "$type" all || true
+            done
+          fi
+        '';
+      };
   };
 }
