@@ -228,7 +228,7 @@ kadir-macbook
 │           └── Theme ........................ follows the system
 │
 ├── Terminal and developer tools                                          [home.nix]
-│   ├── Ghostty .............................. TokyoNight Night colours on true black (#000000)
+│   ├── Ghostty .............................. Black Metal (Bathory) theme, true black background
 │   ├── zsh
 │   │   ├── `update` ......................... update now (sudo nix-macbook-update --now)
 │   │   └── New terminals .................... show a red line while the last update has failed

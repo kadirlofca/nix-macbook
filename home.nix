@@ -66,10 +66,9 @@
     enable = true;
     package = null;
     settings = {
-      # Tokyo Night Night's colours on true black: OLED pixels stay off, and it
-      # matches the black wallpaper.
-      theme = "TokyoNight Night";
-      background = "#000000";
+      # Its background is already true black (#000000): OLED pixels stay off,
+      # and it matches the black wallpaper.
+      theme = "Black Metal (Bathory)";
     };
   };
 
