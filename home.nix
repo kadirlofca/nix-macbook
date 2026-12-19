@@ -1,8 +1,11 @@
 { config, pkgs, ... }: {
   home.stateVersion = "26.05";
 
-  # Toolchains live in per-project flakes (loaded by direnv), not here.
-  home.packages = [ ];
+  # Everyday command-line tools. Toolchains live in per-project flakes
+  # (loaded by direnv), not here.
+  home.packages = [
+    pkgs.glow # Markdown reader for the terminal: glow README.md
+  ];
 
   # direnv's hooks need home-manager to manage the shell
   programs.zsh = {

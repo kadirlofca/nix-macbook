@@ -176,6 +176,7 @@ kadir-macbook
 │   │   ├── Docker Desktop
 │   │   ├── FluidVoice (opens at login)
 │   │   ├── Ghostty
+│   │   ├── Microsoft Teams
 │   │   ├── Obsidian
 │   │   ├── WhatsApp
 │   │   └── Yubico Authenticator
@@ -246,6 +247,7 @@ kadir-macbook
 │   │   ├── GitHub ........................... fetch over HTTPS, push over SSH
 │   │   ├── Signing .......................... SSH key ready, off until turned on
 │   │   └── Ignored everywhere ............... .DS_Store, .direnv/
+│   ├── glow ................................. Markdown reader: glow FILE.md
 │   ├── gh (GitHub CLI) ...................... SSH protocol, answers git's HTTPS logins
 │   ├── Telemetry off ........................ Homebrew analytics; Claude Code
 │   │                                          telemetry and error reports   [darwin.nix]

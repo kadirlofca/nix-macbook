@@ -185,6 +185,7 @@ in
       "blender"
       "whatsapp"
       "obsidian"
+      "microsoft-teams"
       "fluidvoice" # offline speech-to-text dictation
       "yubico-authenticator"
       "claude-code"
