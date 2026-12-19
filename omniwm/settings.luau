@@ -438,7 +438,7 @@ local settings: OmniWMSettings = {
             id = "moveToWorkspaceSlot.9",
         },
         {
-            binding = "Control+Option+Tab",
+            binding = "Unassigned",
             id = "workspaceBackAndForth",
         },
         {
@@ -526,11 +526,11 @@ local settings: OmniWMSettings = {
             id = "moveWindowToWorkspaceDown",
         },
         {
-            binding = "Control+Option+Shift+Page Up",
+            binding = "Unassigned",
             id = "moveColumnToWorkspaceUp",
         },
         {
-            binding = "Control+Option+Shift+Page Down",
+            binding = "Unassigned",
             id = "moveColumnToWorkspaceDown",
         },
         {
@@ -610,7 +610,7 @@ local settings: OmniWMSettings = {
             id = "expelWindowFromColumn",
         },
         {
-            binding = "Control+Command+Tab",
+            binding = "Unassigned",
             id = "focusMonitorNext",
         },
         {
@@ -618,7 +618,7 @@ local settings: OmniWMSettings = {
             id = "focusMonitorPrevious",
         },
         {
-            binding = "Control+Command+Grave",
+            binding = "Unassigned",
             id = "focusMonitorLast",
         },
         {
@@ -654,7 +654,7 @@ local settings: OmniWMSettings = {
             id = "moveWindowToMonitor.down",
         },
         {
-            binding = "Control+Option+Return",
+            binding = "Unassigned",
             id = "toggleFullscreen",
         },
         {
@@ -686,15 +686,15 @@ local settings: OmniWMSettings = {
             id = "moveColumnToLast",
         },
         {
-            binding = "Control+Option+T",
+            binding = "Unassigned",
             id = "toggleColumnTabbed",
         },
         {
-            binding = "Control+Option+Home",
+            binding = "Unassigned",
             id = "focusColumnFirst",
         },
         {
-            binding = "Control+Option+End",
+            binding = "Unassigned",
             id = "focusColumnLast",
         },
         {
@@ -806,11 +806,11 @@ local settings: OmniWMSettings = {
             id = "moveColumnToIndex.9",
         },
         {
-            binding = "Control+Option+Period",
+            binding = "Unassigned",
             id = "cycleSizeForward",
         },
         {
-            binding = "Control+Option+Comma",
+            binding = "Unassigned",
             id = "cycleSizeBackward",
         },
         {
@@ -830,23 +830,23 @@ local settings: OmniWMSettings = {
             id = "cycleWindowSecondarySpanBackward",
         },
         {
-            binding = "Control+Option+Shift+F",
+            binding = "Unassigned",
             id = "toggleContainerFullPrimarySpan",
         },
         {
-            binding = "Control+Option+F",
+            binding = "Unassigned",
             id = "expandContainerToAvailablePrimarySpan",
         },
         {
-            binding = "Control+Option+R",
+            binding = "Unassigned",
             id = "resetWindowSecondarySpan",
         },
         {
-            binding = "Control+Option+Minus",
+            binding = "Unassigned",
             id = "resizeContainerPrimarySpan.shrink",
         },
         {
-            binding = "Control+Option+Equal",
+            binding = "Unassigned",
             id = "resizeContainerPrimarySpan.grow",
         },
         {
@@ -858,15 +858,15 @@ local settings: OmniWMSettings = {
             id = "resizeWindowPrimarySpan.grow",
         },
         {
-            binding = "Control+Option+Shift+Minus",
+            binding = "Unassigned",
             id = "resizeWindowSecondarySpan.shrink",
         },
         {
-            binding = "Control+Option+Shift+Equal",
+            binding = "Unassigned",
             id = "resizeWindowSecondarySpan.grow",
         },
         {
-            binding = "Control+Option+Shift+B",
+            binding = "Unassigned",
             id = "balanceSizes",
         },
         {
@@ -1014,11 +1014,11 @@ local settings: OmniWMSettings = {
             id = "newShellAppWindow.example",
         },
         {
-            binding = "Control+Option+Command+Z",
+            binding = "Unassigned",
             id = "undo",
         },
         {
-            binding = "Control+Option+Shift+Command+Z",
+            binding = "Unassigned",
             id = "redo",
         },
         {
@@ -1118,7 +1118,7 @@ local settings: OmniWMSettings = {
             id = "overview.closeSelection",
         },
         {
-            binding = "Control+Option+Space",
+            binding = "Unassigned",
             id = "openCommandPalette",
         },
         {
@@ -1166,7 +1166,7 @@ local settings: OmniWMSettings = {
             id = "closeFocusedWindow",
         },
         {
-            binding = "Control+Option+M",
+            binding = "Unassigned",
             id = "openMenuAnywhere",
         },
         {
@@ -1198,11 +1198,11 @@ local settings: OmniWMSettings = {
             id = "toggleHiddenBarPanel",
         },
         {
-            binding = "Control+Option+Grave",
+            binding = "Unassigned",
             id = "toggleQuakeTerminal",
         },
         {
-            binding = "Control+Option+Shift+L",
+            binding = "Unassigned",
             id = "toggleWorkspaceLayout",
         },
         {

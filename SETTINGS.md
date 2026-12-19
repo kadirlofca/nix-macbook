@@ -188,8 +188,10 @@ kadir-macbook
 │   │   │                                      side that has a neighbour, which peeks in there;
 │   │   │                                      the others wait off screen; others dimmed 10%;
 │   │   │                                      presets ½ ⅔ full; no wrap-around at the ends
-│   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
-│   │   │                                      keeps moving by word in text
+│   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option), so ⌥ keeps moving by
+│   │   │                                      word in text; only: focus ←↑↓→, move ⇧←↑↓→,
+│   │   │                                      workspaces 1-9 / ⇧1-9, overview ⇧O,
+│   │   │                                      raise floating ⇧R; the rest unassigned
 │   │   ├── Gaps ............................. none
 │   │   ├── Animation speed .................. 1.5×
 │   │   └── Displays have separate Spaces .... on (required)
