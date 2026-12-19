@@ -2,7 +2,8 @@
 // private frameworks System Settings itself uses. Run as the logged-in user.
 //
 //   mac-settings [--display-auto 0|1] [--display-resolution default|more-space]
-//                [--keyboard-auto 0|1] [--keyboard-idle-dim SECONDS]
+//                [--keyboard-auto 0|1] [--keyboard-brightness 0-1]
+//                [--keyboard-idle-dim SECONDS]
 //                [--night-shift off|sunset] [--night-shift-strength 0-1]
 //                [--charge-limit off|80-100]
 //                [--finder-favorite FOLDER] [--continuity-camera 0|1]
@@ -13,7 +14,7 @@
 // continuity camera: AVFCapture's shared camera defaults, the store System
 //              Settings writes ("Continuity Camera" in AirDrop & Continuity)
 // keyboard:    CoreBrightness KeyboardBrightnessClient (auto-adjust in low light,
-//              seconds of inactivity before the backlight turns off)
+//              brightness, seconds of inactivity before the backlight turns off)
 // night shift: CoreBrightness CBBlueLightClient (schedule, colour temperature)
 // charge limit: PowerUI PowerUISmartChargeClient (macOS 26.4+, 80-100 in 5s)
 // finder favorite: CoreServices LSSharedFileList (public but deprecated); adds
@@ -155,7 +156,7 @@ static void continuityCamera(int enable) {
   if (on != (enable == 1)) fail(@"continuity camera did not take");
 }
 
-static void keyboard(int autoAdjust, double idleDim) {
+static void keyboard(int autoAdjust, float brightness, double idleDim) {
   id cls = instance(@"CoreBrightness", @"KeyboardBrightnessClient");
   if (!cls) return;
   id client = [cls new];
@@ -167,11 +168,15 @@ static void keyboard(int autoAdjust, double idleDim) {
     found++;
     if (autoAdjust >= 0)
       ((BOOL (*)(id, SEL, BOOL, unsigned long long))objc_msgSend)(client, @selector(enableAutoBrightness:forKeyboard:), autoAdjust == 1, kb);
+    // commit: kept as the keyboard's brightness, not just a momentary fade.
+    if (brightness >= 0)
+      ((BOOL (*)(id, SEL, float, int, BOOL, unsigned long long))objc_msgSend)(client, @selector(setBrightness:fadeSpeed:commit:forKeyboard:), brightness, 0, YES, kb);
     if (idleDim >= 0)
       ((BOOL (*)(id, SEL, double, unsigned long long))objc_msgSend)(client, @selector(setIdleDimTime:forKeyboard:), idleDim, kb);
     settle();
-    printf("keyboard: auto-adjust=%d idle-dim=%gs\n",
+    printf("keyboard: auto-adjust=%d brightness=%.2f idle-dim=%gs\n",
            ((BOOL (*)(id, SEL, unsigned long long))objc_msgSend)(client, @selector(isAutoBrightnessEnabledForKeyboard:), kb),
+           ((float (*)(id, SEL, unsigned long long))objc_msgSend)(client, @selector(brightnessForKeyboard:), kb),
            ((double (*)(id, SEL, unsigned long long))objc_msgSend)(client, @selector(idleDimTimeForKeyboard:), kb));
   }
   if (!found) fail(@"no built-in keyboard backlight");
@@ -250,7 +255,7 @@ int main(int argc, char **argv) {
   @autoreleasepool {
     int dispAuto = -1, kbAuto = -1, nsMode = -1;
     double kbIdle = -1;
-    float nsStrength = -1;
+    float kbBright = -1, nsStrength = -1;
     long limit = -1;
     NSString *favorite = nil;
     int contCam = -1;
@@ -259,6 +264,7 @@ int main(int argc, char **argv) {
       NSString *k = @(argv[i]), *v = @(argv[i + 1]);
       if ([k isEqual:@"--display-auto"]) dispAuto = v.intValue ? 1 : 0;
       else if ([k isEqual:@"--keyboard-auto"]) kbAuto = v.intValue ? 1 : 0;
+      else if ([k isEqual:@"--keyboard-brightness"]) kbBright = v.floatValue;
       else if ([k isEqual:@"--keyboard-idle-dim"]) kbIdle = v.doubleValue;
       else if ([k isEqual:@"--night-shift"]) nsMode = [v isEqual:@"sunset"] ? 1 : 0;
       else if ([k isEqual:@"--night-shift-strength"]) nsStrength = v.floatValue;
@@ -274,7 +280,7 @@ int main(int argc, char **argv) {
     }
     if (dispAuto >= 0) displayAuto(dispAuto);
     if (resolution) displayResolution(resolution);
-    if (kbAuto >= 0 || kbIdle >= 0) keyboard(kbAuto, kbIdle);
+    if (kbAuto >= 0 || kbBright >= 0 || kbIdle >= 0) keyboard(kbAuto, kbBright, kbIdle);
     if (nsMode >= 0 || nsStrength >= 0) nightShift(nsMode, nsStrength);
     if (limit >= 0) chargeLimit(limit);
     if (favorite) finderFavorite(favorite);

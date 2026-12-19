@@ -229,7 +229,6 @@ in
       "affinity"
       "blender"
       "whatsapp"
-      "obsidian"
       "microsoft-teams"
       "fluidvoice" # offline speech-to-text dictation
       "yubico-authenticator"
@@ -325,12 +324,6 @@ in
         ShowMainWindowAtLoginLaunch = false;
         ShowInDock = false;
       };
-      # Wallpaper → Clock Appearance: the serif font (New York), weight 10% of
-      # the maximum (the weight runs to 1000, like the system font's weight axis).
-      "com.apple.loginwindow" = {
-        ClockFontIdentifier = "newYork";
-        ClockFontWeight = 100.0;
-      };
       "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
@@ -420,6 +413,14 @@ in
         ConfigDataInstall = true;
       };
       "com.apple.commerce".AutoUpdate = true;
+      # Wallpaper → Clock Appearance (lock screen clock), which System Settings
+      # stores system-wide: the serif font (New York; the others are soft,
+      # rounded, stencil, slab, rail), weight 10% of the maximum (the weight
+      # runs to 1000, like the system font's weight axis).
+      "com.apple.loginwindow" = {
+        ClockFontIdentifier = "newYork";
+        ClockFontWeight = 100.0;
+      };
     };
     loginwindow.GuestEnabled = false; # no Guest User at the login window
   };
@@ -596,7 +597,7 @@ in
 
   # Display, keyboard backlight, Night Shift and charge limit, at every login and
   # whenever a switch changes these values. Display: no automatic brightness.
-  # Keyboard: adjust to low light, off after 5 s
+  # Keyboard: no adjusting to low light, brightness 0, off after 5 s
   # without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
@@ -619,7 +620,7 @@ in
   };
 
   launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
+    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 0 --keyboard-brightness 0 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
     serviceConfig = {
       RunAtLoad = true;
       StandardOutPath = "/tmp/mac-settings.log";

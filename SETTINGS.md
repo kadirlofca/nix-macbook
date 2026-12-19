@@ -97,7 +97,8 @@ kadir-macbook
 │   │   ├── Key repeat rate .................. fast (2)
 │   │   ├── Delay until repeat ............... short (15)
 │   │   ├── Press and hold for accents ....... off (holding a key repeats it)
-│   │   ├── Backlight in low light ........... adjusts automatically  [tools/mac-settings.m]
+│   │   ├── Backlight in low light ........... no automatic adjusting  [tools/mac-settings.m]
+│   │   ├── Backlight brightness ............. 0
 │   │   ├── Backlight off after .............. 5 seconds of inactivity
 │   │   └── Text input
 │   │       ├── Auto-capitalize .............. off
@@ -178,7 +179,6 @@ kadir-macbook
 │   │   ├── FluidVoice (starts at login by itself: no window, no Dock icon)
 │   │   ├── Ghostty
 │   │   ├── Microsoft Teams
-│   │   ├── Obsidian
 │   │   ├── WhatsApp
 │   │   └── Yubico Authenticator
 │   │
