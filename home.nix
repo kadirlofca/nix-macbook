@@ -68,7 +68,7 @@
     settings = {
       # Its background is already true black (#000000): OLED pixels stay off,
       # and it matches the black wallpaper.
-      theme = "Black Metal (Bathory)";
+      theme = "Fahrenheit";
     };
   };
 
