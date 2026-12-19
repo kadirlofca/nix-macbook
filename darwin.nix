@@ -183,7 +183,6 @@ in
       "docker-desktop"
       "affinity"
       "blender"
-      "discord"
       "whatsapp"
       "obsidian"
       "fluidvoice" # offline speech-to-text dictation

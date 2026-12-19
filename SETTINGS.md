@@ -173,7 +173,6 @@ kadir-macbook
 │   │   ├── Affinity
 │   │   ├── Blender
 │   │   ├── Claude Code (`claude`)
-│   │   ├── Discord
 │   │   ├── Docker Desktop
 │   │   ├── FluidVoice (opens at login)
 │   │   ├── Ghostty
