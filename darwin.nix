@@ -316,9 +316,12 @@ in
       # Desktop & Dock → Dim widgets on desktop: Always. 0 always, 1 never,
       # 2 automatically (each checked in System Settings on macOS 27.3).
       "com.apple.widgets".widgetAppearance = 0;
-      # The lock screen clock font: System Settings writes it here as well as to
-      # the system-wide file (see CustomSystemPreferences below).
-      "com.apple.loginwindow".ClockFontIdentifier = "newYork";
+      # The lock screen clock: System Settings writes it here as well as to the
+      # system-wide file (see CustomSystemPreferences below).
+      "com.apple.loginwindow" = {
+        ClockFontIdentifier = "newYork";
+        ClockFontWeight = 336.6120976692564;
+      };
       # FluidVoice starts itself at login (its own login item; its path in
       # /Applications never changes), without its window and without a Dock icon.
       # A plain `open` would show both, so nothing else launches it.
@@ -420,11 +423,11 @@ in
       "/Library/Preferences/com.apple.commerce".AutoUpdate = true;
       # Wallpaper → Clock Appearance (lock screen clock), which System Settings
       # stores system-wide: the serif font (New York; the others are soft,
-      # rounded, stencil, slab, rail), weight 10% of the maximum (the weight
-      # runs to 1000, like the system font's weight axis).
+      # rounded, stencil, slab, rail) and the weight, both as set by hand in
+      # System Settings and read back from this Mac (2026-12-19).
       "/Library/Preferences/com.apple.loginwindow" = {
         ClockFontIdentifier = "newYork";
-        ClockFontWeight = 100.0;
+        ClockFontWeight = 336;
       };
     };
     loginwindow.GuestEnabled = false; # no Guest User at the login window
@@ -452,6 +455,10 @@ in
     # Menu Bar → Show suggestions in Control Gallery: off. ByHost, unlike most
     # Menu Bar settings (read from this Mac, 2026-12-19).
     menubar_item ShowSuggestions -bool false
+
+    # Wallpaper → Clock Appearance → Show large clock: On screen saver and lock
+    # screen (showClock true; unset, it was "On lock screen only"). ByHost.
+    as_primary_user defaults -currentHost write com.apple.screensaver showClock -bool true
     as_primary_user defaults delete com.apple.controlcenter ShowSuggestions 2>/dev/null || true
     menubar_item Sound -int 2
     for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl; do
