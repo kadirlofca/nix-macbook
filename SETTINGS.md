@@ -23,6 +23,8 @@ kadir-macbook
 │   │
 │   ├── Control Center / Menu bar
 │   │   ├── Auto-hide menu bar ............... always
+│   │   ├── Recent documents, apps, servers .. none
+│   │   ├── Suggestions in Control Gallery ... off
 │   │   ├── Clock ............................ day of week, date when space allows,
 │   │   │                                      12-hour with AM/PM, no seconds, digital
 │   │   ├── Shown

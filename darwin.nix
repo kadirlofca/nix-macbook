@@ -254,6 +254,11 @@ in
         # (The other two switches there are in a store macOS doesn't let
         # scripts read or write; they're on by default.)
         RemoteLiveActivitiesEnabled = true;
+        # Menu Bar settings, read from this Mac after setting them by hand
+        # (2026-12-19): Recent documents, applications, and servers: None;
+        # Show suggestions in Control Gallery: off.
+        NumberOfRecents = 0;
+        ShowSuggestions = false;
       };
       # Privacy & Security > Analytics & Improvements and Apple Advertising, per
       # user (keys from the CIS macOS benchmark). 2 = don't share. The Mac-wide
