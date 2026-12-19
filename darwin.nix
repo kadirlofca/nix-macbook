@@ -254,11 +254,9 @@ in
         # (The other two switches there are in a store macOS doesn't let
         # scripts read or write; they're on by default.)
         RemoteLiveActivitiesEnabled = true;
-        # Menu Bar settings, read from this Mac after setting them by hand
-        # (2026-12-19): Recent documents, applications, and servers: None;
-        # Show suggestions in Control Gallery: off.
+        # Menu Bar → Recent documents, applications, and servers: None
+        # (read from this Mac after setting it by hand, 2026-12-19).
         NumberOfRecents = 0;
-        ShowSuggestions = false;
       };
       # Privacy & Security > Analytics & Improvements and Apple Advertising, per
       # user (keys from the CIS macOS benchmark). 2 = don't share. The Mac-wide
@@ -383,6 +381,10 @@ in
     as_primary_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
     menubar_item() { as_primary_user defaults -currentHost write com.apple.controlcenter "$@"; }
     menubar_item BatteryShowPercentage -bool false
+    # Menu Bar → Show suggestions in Control Gallery: off. ByHost, unlike most
+    # Menu Bar settings (read from this Mac, 2026-12-19).
+    menubar_item ShowSuggestions -bool false
+    as_primary_user defaults delete com.apple.controlcenter ShowSuggestions 2>/dev/null || true
     menubar_item Sound -int 2
     for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl; do
       menubar_item "$item" -int 8
