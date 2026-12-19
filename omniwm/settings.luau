@@ -1249,7 +1249,7 @@ local settings: OmniWMSettings = {
         },
         defaultContainerPrimarySpan = 1,
         edgeGaps = false,
-        edgePeekPercent = 10,
+        edgePeekPercent = 5,
         fitToVisibleContainerCount = false,
         infiniteLoop = true,
         keepExistingWindowWidth = false,
