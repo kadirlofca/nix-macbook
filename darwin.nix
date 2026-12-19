@@ -156,6 +156,10 @@ in
 
   security.pam.services.sudo_local.touchIdAuth = true;
 
+  # Fonts for every app (installed to /Library/Fonts/Nix Fonts).
+  # Atkinson Hyperlegible Mono: Ghostty's font, chosen for legibility (home.nix).
+  fonts.packages = [ pkgs.atkinson-hyperlegible-mono ];
+
   environment.systemPackages = [ nixMacbookUpdate nixMacbookGc pkgs.omniwm ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage

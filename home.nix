@@ -95,6 +95,13 @@
       theme = "Fahrenheit";
       # 120% of Ghostty's default 13 pt. ⌘+/⌘- still zoom from here, ⌘0 resets to it.
       font-size = 15.6;
+      # Braille Institute's mono font, designed for legibility: easily
+      # confused characters (0/O, 1/l/I, rn/m) look clearly different.
+      # Installed by fonts.packages in darwin.nix.
+      font-family = "Atkinson Hyperlegible Mono";
+      # No progress bar: apps (e.g. Claude Code) show a sliding blue bar while
+      # busy through the OSC 9;4 escape sequence; ignore it.
+      progress-style = false;
       # Reading comfort (researched 2026-12-19): about 1.5 line height, and a
       # very dark grey instead of pure black, which glows less around text and
       # avoids OLED smear when scrolling. Replaces the theme's #000000.

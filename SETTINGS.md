@@ -234,7 +234,8 @@ kadir-macbook
 │
 ├── Terminal and developer tools                                          [home.nix]
 │   ├── Ghostty .............................. Fahrenheit theme on #121212 (very dark grey),
-│   │                                          font 15.6 pt (120%), line height +25% (≈1.5)
+│   │                                          Atkinson Hyperlegible Mono 15.6 pt (120%),
+│   │                                          line height +25% (≈1.5), no progress bar
 │   ├── zsh
 │   │   ├── `update` ......................... update now (sudo nix-macbook-update --now)
 │   │   └── New terminals .................... show a red line while the last update has failed
