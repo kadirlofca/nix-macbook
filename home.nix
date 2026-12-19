@@ -69,6 +69,8 @@
       # Its background is already true black (#000000): OLED pixels stay off,
       # and it matches the black wallpaper.
       theme = "Fahrenheit";
+      # 120% of Ghostty's default 13 pt. ⌘+/⌘- still zoom from here, ⌘0 resets to it.
+      font-size = 15.6;
     };
   };
 
