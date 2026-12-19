@@ -316,6 +316,9 @@ in
       # Desktop & Dock → Dim widgets on desktop: Always. 0 always, 1 never,
       # 2 automatically (each checked in System Settings on macOS 27.3).
       "com.apple.widgets".widgetAppearance = 0;
+      # The lock screen clock font: System Settings writes it here as well as to
+      # the system-wide file (see CustomSystemPreferences below).
+      "com.apple.loginwindow".ClockFontIdentifier = "newYork";
       # FluidVoice starts itself at login (its own login item; its path in
       # /Applications never changes), without its window and without a Dock icon.
       # A plain `open` would show both, so nothing else launches it.
