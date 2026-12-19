@@ -9,7 +9,7 @@ let
   # puts it on top. Kept in /var/log (always writable by root) and copied to
   # ~/Downloads; if macOS blocks the copy, the /var/log file is still current.
   nixMacbookReport = pkgs.writeShellScriptBin "nix-macbook-report" ''
-    export PATH=/usr/bin:/bin
+    export PATH=/usr/bin:/bin:/usr/sbin
     log=/var/log/nix-macbook-report.md
     copy=${home}/Downloads/nix-macbook-report.md
     new=$(mktemp)
