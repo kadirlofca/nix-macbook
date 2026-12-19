@@ -11,8 +11,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
   versions.
 - If it fails, an alert stays on screen and every new terminal shows a red line
   until the next update succeeds.
-- What each update and cleanup did: `glow ~/Downloads/nix-macbook-report.md`
-  (newest first). Raw logs: `/var/log/auto-update.log`, `/var/log/nix-gc.log`.
+- What each update and cleanup did: `glow /var/log/nix-macbook/report.md`
+  (newest first). Raw logs, same folder: `update.log`, `cleanup.log`.
 - Updates are skipped while the repo has uncommitted changes. Commit or stash.
 - Commits you have not pushed yet are applied too.
 

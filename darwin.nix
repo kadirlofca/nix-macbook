@@ -6,12 +6,11 @@ let
 
   # The report: one Markdown file of what the updater and the cleanup did, newest
   # first, the last 60 entries (read it with glow). Reads one entry on stdin and
-  # puts it on top. Kept in /var/log (always writable by root) and copied to
-  # ~/Downloads; if macOS blocks the copy, the /var/log file is still current.
+  # puts it on top. In /var/log/nix-macbook/ with the raw logs of both jobs.
   nixMacbookReport = pkgs.writeShellScriptBin "nix-macbook-report" ''
     export PATH=/usr/bin:/bin:/usr/sbin
-    log=/var/log/nix-macbook-report.md
-    copy=${home}/Downloads/nix-macbook-report.md
+    mkdir -p /var/log/nix-macbook
+    log=/var/log/nix-macbook/report.md
     new=$(mktemp)
     {
       printf '# nix-macbook report\n\nUpdates and cleanups on this Mac, newest first (the last 60).\n\n'
@@ -20,11 +19,6 @@ let
       [ -f "$log" ] && awk '/^## /{n++} n>=1 && n<=59' "$log"
     } > "$new"
     mv "$new" "$log" && chmod 644 "$log"
-    if cp "$log" "$copy" 2>/dev/null; then
-      chown ${user} "$copy"
-    else
-      echo "could not write $copy; the report is in $log"
-    fi
   '';
 
   # Garbage collection, shared by the weekly job and the updater. Keeps the newest
@@ -129,7 +123,7 @@ let
       chmod 644 "$failed"
       if [ ! -t 1 ]; then
         /bin/launchctl asuser "$(id -u $user)" /usr/bin/sudo -u $user /usr/bin/osascript \
-          -e "display alert \"nix-macbook update failed\" message \"$1 Report: ~/Downloads/nix-macbook-report.md\" as critical" \
+          -e "display alert \"nix-macbook update failed\" message \"$1 Report: /var/log/nix-macbook/report.md\" as critical" \
           >/dev/null 2>&1 &
       fi
       exit 1
@@ -480,6 +474,9 @@ in
   # mkAfter: runs after home-manager's activation (also in postActivation), so
   # Zen.app exists when the default browser is set below.
   system.activationScripts.postActivation.text = lib.mkAfter ''
+    # The background jobs' logs and report (see auto-update and nix-gc below).
+    mkdir -p /var/log/nix-macbook
+
     /usr/bin/pmset -b sleep 1 displaysleep 2
     /usr/bin/pmset -c sleep 1 displaysleep 10
 
@@ -625,8 +622,8 @@ in
     serviceConfig = {
       StartCalendarInterval = [{ Hour = 19; Minute = 0; }];
       AbandonProcessGroup = true; # let the failure alert stay after the job exits
-      StandardOutPath = "/var/log/auto-update.log";
-      StandardErrorPath = "/var/log/auto-update.log";
+      StandardOutPath = "/var/log/nix-macbook/update.log";
+      StandardErrorPath = "/var/log/nix-macbook/update.log";
     };
   };
 
@@ -640,8 +637,8 @@ in
     command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /run/current-system/sw/bin/nix-macbook-gc";
     serviceConfig = {
       StartCalendarInterval = [{ Weekday = 0; Hour = 3; Minute = 0; }];
-      StandardOutPath = "/var/log/nix-gc.log";
-      StandardErrorPath = "/var/log/nix-gc.log";
+      StandardOutPath = "/var/log/nix-macbook/cleanup.log";
+      StandardErrorPath = "/var/log/nix-macbook/cleanup.log";
     };
   };
 
@@ -688,8 +685,8 @@ in
   # Rotate the two logs: path, mode, files kept, max size in KB, no time trigger,
   # bzip2.
   environment.etc."newsyslog.d/nix-macbook.conf".text = ''
-    /var/log/auto-update.log 644 5 1000 * J
-    /var/log/nix-gc.log 644 5 1000 * J
+    /var/log/nix-macbook/update.log 644 5 1000 * J
+    /var/log/nix-macbook/cleanup.log 644 5 1000 * J
   '';
 
   home-manager = {

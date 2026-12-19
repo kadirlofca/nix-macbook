@@ -38,7 +38,7 @@
     initContent = ''
       if [[ -r /var/db/nix-macbook-update.failed ]]; then
         print -P "%F{red}nix-macbook: last update failed:%f $(< /var/db/nix-macbook-update.failed)"
-        print "  Report: ~/Downloads/nix-macbook-report.md   Retry: update"
+        print "  Report: /var/log/nix-macbook/report.md   Retry: update"
       fi
     '';
   };
