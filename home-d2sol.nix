@@ -15,13 +15,11 @@
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    matchBlocks."ssh.dev.azure.com" = {
-      identityFile = "~/.ssh/id_rsa_azure";
-      identitiesOnly = true;
-      extraOptions = {
-        AddKeysToAgent = "yes";
-        UseKeychain = "yes"; # passphrase kept in d2sol's keychain
-      };
+    settings."ssh.dev.azure.com" = {
+      IdentityFile = "~/.ssh/id_rsa_azure";
+      IdentitiesOnly = "yes";
+      AddKeysToAgent = "yes";
+      UseKeychain = "yes"; # passphrase kept in d2sol's keychain
     };
   };
 }
