@@ -108,8 +108,8 @@ local settings: OmniWMSettings = {
         enabled = false,
         inactiveWindowDimming = {
             direction = "dark",
-            enabled = false,
-            strength = 0.3,
+            enabled = true,
+            strength = 0.1,
         },
         width = 5,
     },
