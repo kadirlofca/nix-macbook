@@ -122,12 +122,7 @@ kadir-macbook
 │   │                                          default, on; scripts can't set them)
 │   │
 │   ├── Users & Groups
-│   │   ├── Guest User ....................... off
-│   │   └── d2sol (work, standard user) ...... made by hand; its home-manager setup is
-│   │                                          home-d2sol.nix: shared settings, plus SSH for
-│   │                                          Azure DevOps (RSA key, made by hand). Gets the
-│   │                                          same Dock, Finder, keyboard, trackpad, menu bar
-│   │                                          and screenshot settings as you (darwin.nix)
+│   │   └── Guest User ....................... off
 │   │
 │   ├── Privacy & Security
 │   │   ├── Analytics & Improvements

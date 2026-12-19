@@ -53,9 +53,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `flake.nix` | Inputs, the shared `user`/`host`/`repoUrl` values, host definition, Homebrew taps |
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
 | `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
-| `home-common.nix` | Shared by every user: Ghostty, OmniWM files, wallpaper, direnv, git defaults |
-| `home.nix` | Your own user: git identity, GitHub CLI, `update` alias, Zen browser |
-| `home-d2sol.nix` | Work user `d2sol` (standard account): shared settings plus Azure DevOps SSH |
+| `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `SETTINGS.md` | Every setting this config applies, as a tree |
 | `omniwm/settings.luau` | OmniWM window manager settings (edit here, not in OmniWM's Settings window) |
