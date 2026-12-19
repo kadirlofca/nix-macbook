@@ -187,7 +187,7 @@ kadir-macbook
 │   │   │                                      (put back at every update; changes made in
 │   │   │                                      OmniWM's Settings window don't last)
 │   │   ├── Scrolling (Niri) layout .......... Stage Manager-like: one main window, centred;
-│   │   │                                      every window is full width minus 4% for each 
+│   │   │                                      every window is full width minus 3% for each 
 │   │   │                                      side that has a neighbour, which peeks in there;
 │   │   │                                      the others wait off screen; others dimmed 10%;
 │   │   │                                      presets ½ ⅔ full; no wrap-around at the ends;
