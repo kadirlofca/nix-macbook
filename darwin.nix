@@ -405,19 +405,21 @@ in
     SoftwareUpdate.AutomaticallyInstallMacOSUpdates = true;
     # The rest of General > Software Update > Automatic updates, all on: check,
     # download, security responses and system files, App Store apps.
+    # Full paths: nix-darwin runs these `defaults write`s as root, and a bare
+    # domain would land in root's own preferences (/var/root/Library/Preferences).
     CustomSystemPreferences = {
-      "com.apple.SoftwareUpdate" = {
+      "/Library/Preferences/com.apple.SoftwareUpdate" = {
         AutomaticCheckEnabled = true;
         AutomaticDownload = true;
         CriticalUpdateInstall = true;
         ConfigDataInstall = true;
       };
-      "com.apple.commerce".AutoUpdate = true;
+      "/Library/Preferences/com.apple.commerce".AutoUpdate = true;
       # Wallpaper → Clock Appearance (lock screen clock), which System Settings
       # stores system-wide: the serif font (New York; the others are soft,
       # rounded, stencil, slab, rail), weight 10% of the maximum (the weight
       # runs to 1000, like the system font's weight axis).
-      "com.apple.loginwindow" = {
+      "/Library/Preferences/com.apple.loginwindow" = {
         ClockFontIdentifier = "newYork";
         ClockFontWeight = 100.0;
       };
