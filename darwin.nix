@@ -317,6 +317,14 @@ in
       # Desktop & Dock → Dim widgets on desktop: Always. 0 always, 1 never,
       # 2 automatically (each checked in System Settings on macOS 27.3).
       "com.apple.widgets".widgetAppearance = 0;
+      # FluidVoice starts itself at login (its own login item; its path in
+      # /Applications never changes), without its window and without a Dock icon.
+      # A plain `open` would show both, so nothing else launches it.
+      "com.FluidApp.app" = {
+        LaunchAtStartup = true;
+        ShowMainWindowAtLoginLaunch = false;
+        ShowInDock = false;
+      };
       # Wallpaper → Clock Appearance: the serif font (New York), weight 10% of
       # the maximum (the weight runs to 1000, like the system font's weight axis).
       "com.apple.loginwindow" = {
@@ -584,13 +592,6 @@ in
     serviceConfig = {
       StartCalendarInterval = [{ Weekday = 0; Hour = 3; Minute = 0; }];
     };
-  };
-
-  # FluidVoice is a login item on this Mac; there is no declarative login-item
-  # option, so a user agent opens it at login. UNTESTED.
-  launchd.user.agents.fluidvoice-login = {
-    command = "/usr/bin/open -a FluidVoice";
-    serviceConfig.RunAtLoad = true;
   };
 
   # Display, keyboard backlight, Night Shift and charge limit, at every login and

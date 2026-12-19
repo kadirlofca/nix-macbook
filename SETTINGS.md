@@ -175,7 +175,7 @@ kadir-macbook
 │   │   ├── Blender
 │   │   ├── Claude Code (`claude`)
 │   │   ├── Docker Desktop
-│   │   ├── FluidVoice (opens at login)
+│   │   ├── FluidVoice (starts at login by itself: no window, no Dock icon)
 │   │   ├── Ghostty
 │   │   ├── Microsoft Teams
 │   │   ├── Obsidian
@@ -270,7 +270,6 @@ kadir-macbook
     │   ├── Homebrew download cache
     │   ├── Report: same file (space freed)
     │   └── Log: /var/log/nix-macbook/cleanup-DATE.log (90 days)
-    ├── At login: FluidVoice
     └── At login: mac-settings ............... display, keyboard backlight, Night Shift,
                                                charge limit, Finder favorite,
                                                resolution, Continuity Camera
