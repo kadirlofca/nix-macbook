@@ -10,7 +10,9 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - If GitHub's update fails, you get an email and the Mac stays on the last good
   versions.
 - If it fails, an alert stays on screen and every new terminal shows a red line
-  until the next update succeeds. Log: `/var/log/auto-update.log`.
+  until the next update succeeds.
+- What each update and cleanup did: `glow ~/Downloads/nix-macbook-report.md`
+  (newest first). Raw logs: `/var/log/auto-update.log`, `/var/log/nix-gc.log`.
 - Updates are skipped while the repo has uncommitted changes. Commit or stash.
 - Commits you have not pushed yet are applied too.
 
@@ -32,7 +34,7 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 
 ## Where things are
 - Repo: always `~/Projects/nix-macbook`. If it is missing, the updater clones it.
-- Cleanup: Sundays at 03:00 (old versions, caches). Log: `/var/log/nix-gc.log`.
+- Cleanup: Sundays at 03:00 (old versions, caches).
 - Git fetches GitHub over HTTPS and pushes over SSH.
 - Zen is set as the default browser once, on the first setup (macOS asks you to
   confirm). After that the config leaves your choice alone.

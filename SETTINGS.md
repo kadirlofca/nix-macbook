@@ -262,11 +262,13 @@ kadir-macbook
     │   ├── Applies it, keeps the 3 newest generations
     │   ├── Skips if updated in the last 20 h, the repo has edits, or < 20 GB free
     │   ├── On failure: on-screen alert + red line in new terminals
+    │   ├── Report: ~/Downloads/nix-macbook-report.md (newest first, last 60)
     │   └── Log: /var/log/auto-update.log (rotated)
     ├── Weekly cleanup, Sunday 03:00
     │   ├── Old Nix generations and unused store paths
     │   ├── Duplicate files hard-linked
     │   ├── Homebrew download cache
+    │   ├── Report: same file (space freed)
     │   └── Log: /var/log/nix-gc.log (rotated)
     ├── At login: FluidVoice
     └── At login: mac-settings ............... display, keyboard backlight, Night Shift,
