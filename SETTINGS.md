@@ -19,7 +19,8 @@ kadir-macbook
 │   ├── Appearance
 │   │   ├── Mode ............................. Dark (never switches automatically)
 │   │   ├── Desktop picture .................. solid black                    [home.nix]
-│   │   └── Lock screen picture .............. solid black                    [darwin.nix]
+│   │   ├── Lock screen picture .............. solid black                    [darwin.nix]
+│   │   └── Clock (Wallpaper → Clock Appearance)  serif (New York), weight 10%
 │   │
 │   ├── Control Center / Menu bar
 │   │   ├── Auto-hide menu bar ............... always
