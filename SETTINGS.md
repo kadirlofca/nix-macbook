@@ -57,6 +57,8 @@ kadir-macbook
 │   │   │   ├── Pinned apps .................. none (only open apps appear)
 │   │   │   ├── Downloads stack .............. removed
 │   │   │   └── Recent apps .................. off
+│   │   ├── Widgets
+│   │   │   └── Dim widgets on desktop ....... always
 │   │   ├── Windows
 │   │   │   ├── Stage Manager ................ off
 │   │   │   ├── Click wallpaper to show desktop  off (Stage Manager only)

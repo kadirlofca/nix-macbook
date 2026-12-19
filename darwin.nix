@@ -269,6 +269,9 @@ in
         allowApplePersonalizedAdvertising = false; # Personalized Ads
         allowIdentifierForAdvertising = false;
       };
+      # Desktop & Dock → Dim widgets on desktop: Always. 0 automatic, 1 always
+      # (checked in System Settings on macOS 27.3).
+      "com.apple.widgets".widgetAppearance = 1;
       "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
