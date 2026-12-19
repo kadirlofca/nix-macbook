@@ -1241,7 +1241,7 @@ local settings: OmniWMSettings = {
     niri = {
         allowOverscroll = false,
         alwaysCenterSingleColumn = false,
-        centerFocusedColumn = "onOverflow",
+        centerFocusedColumn = "always",
         containerPrimarySpanPresets = {
             0.5,
             0.6666666666666666,
@@ -1256,14 +1256,14 @@ local settings: OmniWMSettings = {
         keepSizeOnUnstack = false,
         keepSizesOnDisplayMove = false,
         keepSizesOnSettingsChange = false,
-        keepStripEndsOnScreen = true,
+        keepStripEndsOnScreen = false,
         moveWindowStacksIntoColumn = true,
         overscrollVisibleStripPercent = 5,
         resizeStepPercent = 5,
         showSharedEdgePreviews = false,
-        shrinkToFit = true,
+        shrinkToFit = false,
         singleWindowFit = "fill",
-        visibleContainerCount = 2,
+        visibleContainerCount = 1,
     },
     overview = {
         backdrop = {

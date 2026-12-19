@@ -183,10 +183,11 @@ kadir-macbook
 │   │   ├── Settings ......................... omniwm/settings.luau + init.luau (script) [home.nix]
 │   │   │                                      (put back at every update; changes made in
 │   │   │                                      OmniWM's Settings window don't last)
-│   │   ├── Scrolling (Niri) layout .......... Stage Manager-like: the focused window grows to
-│   │   │                                      fill the screen except 10% strips where the
-│   │   │                                      neighbouring windows peek in; no dimming;
-│   │   │                                      presets ½ ⅔ full; shrink to fit; infinite loop
+│   │   ├── Scrolling (Niri) layout .......... Stage Manager-like: one main window, centred;
+│   │   │                                      every window is full width minus 10% for each
+│   │   │                                      side that has a neighbour, which peeks in there;
+│   │   │                                      the others wait off screen; no dimming;
+│   │   │                                      presets ½ ⅔ full; infinite loop
 │   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
 │   │   │                                      keeps moving by word in text
 │   │   ├── Gaps ............................. none
