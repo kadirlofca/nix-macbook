@@ -187,7 +187,7 @@ kadir-macbook
 │   │   │                                      every window is full width minus 5% for each 
 │   │   │                                      side that has a neighbour, which peeks in there;
 │   │   │                                      the others wait off screen; others dimmed 10%;
-│   │   │                                      presets ½ ⅔ full; infinite loop
+│   │   │                                      presets ½ ⅔ full; no wrap-around at the ends
 │   │   ├── Shortcuts ........................ ⌃⌥ (Control+Option) for everything, so ⌥
 │   │   │                                      keeps moving by word in text
 │   │   ├── Gaps ............................. none
