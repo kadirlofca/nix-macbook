@@ -191,7 +191,7 @@ kadir-macbook
 │   │   ├── Scrolling (Niri) layout .......... Stage Manager-like: one main window, centred;
 │   │   │                                      every window is full width minus 3% for each 
 │   │   │                                      side that has a neighbour, which peeks in there;
-│   │   │                                      the others wait off screen; others dimmed 10%;
+│   │   │                                      the others wait off screen, not dimmed;
 │   │   │                                      presets ½ ⅔ full; no wrap-around at the ends;
 │   │   │                                      no arrow or scrolling when hovering an edge
 │   │   │                                      new windows: Zen first, Ghostty second, others
@@ -263,14 +263,13 @@ kadir-macbook
     │   ├── Applies it, keeps the 3 newest generations
     │   ├── Skips if updated in the last 20 h, the repo has edits, or < 20 GB free
     │   ├── On failure: on-screen alert + red line in new terminals
-    │   ├── Report: /var/log/nix-macbook/report.md (newest first, last 60)
-    │   └── Log: /var/log/nix-macbook/update.log (rotated)
+    │   └── Log: /var/log/nix-macbook/update-DATE.log (also manual runs and skips; 90 days)
     ├── Weekly cleanup, Sunday 03:00
     │   ├── Old Nix generations and unused store paths
     │   ├── Duplicate files hard-linked
     │   ├── Homebrew download cache
     │   ├── Report: same file (space freed)
-    │   └── Log: /var/log/nix-macbook/cleanup.log (rotated)
+    │   └── Log: /var/log/nix-macbook/cleanup-DATE.log (90 days)
     ├── At login: FluidVoice
     └── At login: mac-settings ............... display, keyboard backlight, Night Shift,
                                                charge limit, Finder favorite,

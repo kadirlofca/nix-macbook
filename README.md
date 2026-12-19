@@ -30,9 +30,10 @@ Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
 
 A failed Mac update shows an alert and a red line in every new terminal until the
-next success. Every update and cleanup, including skipped and failed runs, is
-recorded in `/var/log/nix-macbook/report.md` (newest first: commits applied,
-package and Homebrew changes, errors). The jobs' raw logs are in the same folder. A failed GitHub update is emailed
+next success. Every update (daily, manual, skipped or failed) and cleanup is
+logged in `/var/log/nix-macbook/`, one file per job and day, e.g.
+`update-2026-12-20.log`: commits applied, Nix package and Homebrew changes,
+errors. Each run starts with a `===` line. Kept 90 days. A failed GitHub update is emailed
 to you, and the Mac stays on the last good versions.
 
 ```sh

@@ -4,21 +4,15 @@ let
   home = "/Users/${user}";
   repo = "${home}/Projects/nix-macbook";
 
-  # The report: one Markdown file of what the updater and the cleanup did, newest
-  # first, the last 60 entries (read it with glow). Reads one entry on stdin and
-  # puts it on top. In /var/log/nix-macbook/ with the raw logs of both jobs.
-  nixMacbookReport = pkgs.writeShellScriptBin "nix-macbook-report" ''
-    export PATH=/usr/bin:/bin:/usr/sbin
+  # The background jobs' logs: one file per job and day in /var/log/nix-macbook/,
+  # e.g. update-2026-12-20.log; runs on the same day append to it. A manual
+  # `update` also prints to the terminal. Files older than 90 days are deleted.
+  logsTo = job: ''
     mkdir -p /var/log/nix-macbook
-    log=/var/log/nix-macbook/report.md
-    new=$(mktemp)
-    {
-      printf '# nix-macbook report\n\nUpdates and cleanups on this Mac, newest first (the last 60).\n\n'
-      cat
-      echo
-      [ -f "$log" ] && awk '/^## /{n++} n>=1 && n<=59' "$log"
-    } > "$new"
-    mv "$new" "$log" && chmod 644 "$log"
+    find /var/log/nix-macbook -name '*.log' -mtime +90 -delete
+    log=/var/log/nix-macbook/${job}-$(date +%F).log
+    touch "$log" && chmod 644 "$log"
+    exec > >(tee -a "$log") 2>&1
   '';
 
   # Garbage collection, shared by the weekly job and the updater. Keeps the newest
@@ -28,6 +22,11 @@ let
   # Homebrew's cache cleared. Takes no lock itself: callers already hold one.
   nixMacbookGc = pkgs.writeShellScriptBin "nix-macbook-gc" ''
     export PATH=/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    free_gb() { df -k /System/Volumes/Data | awk 'NR==2 { printf "%.1f", $4 / 1048576 }'; }
+    if [ "$1" != "--generations-only" ]; then
+      ${logsTo "cleanup"}
+      echo "=== $(date '+%F %T') · cleanup · $(free_gb) GB free ==="
+    fi
     nix-env -p /nix/var/nix/profiles/system --delete-generations +3
     # home-manager keeps its profile in one of these, depending on the Nix setup.
     # Your own `nix profile` installs, if any, are pruned the same way.
@@ -39,24 +38,12 @@ let
       fi
     done
     [ "$1" = "--generations-only" ] && exit 0
-    free_gb() { df -k /System/Volumes/Data | awk 'NR==2 { printf "%.1f", $4 / 1048576 }'; }
-    free_before=$(free_gb)
-    out=$(mktemp)
-    nix-collect-garbage 2>&1 | tee "$out"
-    gc=$(grep -E 'store paths deleted' "$out" | tail -1)
-    nix store optimise 2>&1 | tee "$out"
-    linked=$(grep -E 'freed by hard-linking' "$out" | tail -1)
+    nix-collect-garbage
+    nix store optimise
     /usr/bin/sudo -u ${user} -H /opt/homebrew/bin/brew cleanup --prune=all
     # Nix's download cache (flake inputs) is never pruned by Nix itself.
     rm -rf /var/root/.cache/nix ${home}/.cache/nix
-    rm -f "$out"
-    {
-      echo "## $(date '+%Y-%m-%d %H:%M') · Cleanup: done"
-      echo
-      echo "- Old store paths: ''${gc:-none deleted}"
-      echo "- Duplicates: ''${linked:-nothing to hard-link}"
-      echo "- Free space: $free_before GB → $(free_gb) GB"
-    } | ${nixMacbookReport}/bin/nix-macbook-report
+    echo "=== cleanup done · $(free_gb) GB free ==="
   '';
 
   # Settings with no preferences file: keyboard backlight, Night Shift, charge
@@ -87,43 +74,29 @@ let
       exit $rc
     fi
 
-    # The report entry (see nix-macbook-report): this run's details collect in
-    # $rep; report() puts them under a heading with the outcome.
+    ${logsTo "update"}
     trigger="daily job"
     [ "$1" = "--now" ] && trigger=manual
-    rep=$(mktemp)
-    report() {
-      { echo "## $(date '+%Y-%m-%d %H:%M') · Update ($trigger): $1"; echo; cat "$rep"; } \
-        | ${nixMacbookReport}/bin/nix-macbook-report
-      rm -f "$rep"
-    }
 
     # Skip if a run succeeded in the last 20 h, unless asked with --now.
     if [ "$1" != "--now" ] && [ -f "$stamp" ] && [ $(( $(date +%s) - $(cat "$stamp") )) -lt 72000 ]; then
-      echo "Already updated at $(date -r "$(cat "$stamp")" '+%Y-%m-%d %H:%M'), within the last 20 h." > "$rep"
-      report "skipped"
+      echo "=== $(date '+%F %T') · $trigger · skipped, updated at $(date -r "$(cat "$stamp")" '+%F %H:%M') ==="
       exit 0
     fi
-    echo "=== $(date) ==="
+    echo "=== $(date '+%F %T') · $trigger ==="
 
     as_user() { /usr/bin/sudo -u $user -H env PATH="$PATH" "$@"; }
 
-    # On failure: a report entry, a line every new terminal prints until the next
-    # success, and, for unattended runs (no terminal), an alert that stays on
-    # screen until dismissed. The alert outlives this job (AbandonProcessGroup
-    # below). UNTESTED.
+    # On failure: a line every new terminal prints until the next success, and,
+    # for the daily job, an alert that stays on screen until dismissed. The alert
+    # outlives this job (AbandonProcessGroup below). UNTESTED.
     fail() {
-      echo "FAILED: $1"
-      echo "**Error:** $1" >> "$rep"
-      if [ -s "''${out:-}" ]; then
-        { echo; echo "Last lines of the build:"; echo; echo '```text'; tail -n 30 "$out"; echo '```'; } >> "$rep"
-      fi
-      report "FAILED"
+      echo "=== FAILED: $1 ==="
       printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M')" "$1" > "$failed"
       chmod 644 "$failed"
-      if [ ! -t 1 ]; then
+      if [ "$trigger" = "daily job" ]; then
         /bin/launchctl asuser "$(id -u $user)" /usr/bin/sudo -u $user /usr/bin/osascript \
-          -e "display alert \"nix-macbook update failed\" message \"$1 Report: /var/log/nix-macbook/report.md\" as critical" \
+          -e "display alert \"nix-macbook update failed\" message \"$1 Log: $log\" as critical" \
           >/dev/null 2>&1 &
       fi
       exit 1
@@ -134,9 +107,7 @@ let
     until /usr/bin/curl -sfI -m 5 https://github.com >/dev/null; do
       n=$((n + 1))
       if [ "$n" -ge 30 ]; then
-        echo "no network, will retry at the next trigger"
-        echo "GitHub was unreachable for 5 minutes; the next trigger retries." > "$rep"
-        report "no network"
+        echo "=== no network for 5 minutes, will retry at the next trigger ==="
         exit 1
       fi
       sleep 10
@@ -176,17 +147,13 @@ let
       fi
     fi
     # Commits applied: those since the commit the running system was built from.
+    echo "Commits applied:"
     applied=$(sed -n 's/.*"configurationRevision": *"\([0-9a-f]*\)".*/\1/p' /run/current-system/darwin-version.json)
-    {
-      echo "**Commits applied:**"
-      echo
-      if [ -n "$applied" ] && as_user git cat-file -e "$applied^{commit}" 2>/dev/null; then
-        as_user git log --no-decorate --format='- `%h` %s' "$applied..HEAD" | grep . || echo "- none"
-      else
-        as_user git log --no-decorate --format='- `%h` %s' -1
-      fi
-      echo
-    } >> "$rep"
+    if [ -n "$applied" ] && as_user git cat-file -e "$applied^{commit}" 2>/dev/null; then
+      as_user git log --no-decorate --format='  %h %s' "$applied..HEAD" | grep . || echo "  none"
+    else
+      as_user git log --no-decorate --format='  %h %s' -1
+    fi
 
     # No `nix flake update` here: GitHub updates the committed flake.lock daily and
     # only after the new versions build (.github/workflows/update.yml), so this
@@ -194,41 +161,19 @@ let
     brew_list() { as_user /opt/homebrew/bin/brew list --versions 2>/dev/null; }
     brew_before=$(mktemp); brew_list > "$brew_before"
     before=$(readlink /run/current-system)
-    out=$(mktemp)
-    darwin-rebuild switch --flake "$repo#${host}" 2>&1 | tee "$out"
-    if [ "''${PIPESTATUS[0]}" = 0 ]; then
+    if darwin-rebuild switch --flake "$repo#${host}"; then
       date +%s > "$stamp"
-      # What changed, for the terminal and the report (Nix packages: old → new
-      # version, size change; Homebrew: - old, + new).
-      changes=$(nix store diff-closures "$before" /run/current-system 2>&1)
-      [ -n "$changes" ] && echo "$changes"
-      {
-        echo "**Nix packages:**"
-        echo
-        if [ -n "$changes" ]; then
-          echo '```text'
-          echo "$changes" | head -n 80
-          [ "$(echo "$changes" | wc -l)" -gt 80 ] && echo "… and $(( $(echo "$changes" | wc -l) - 80 )) more"
-          echo '```'
-        else
-          echo "- no changes"
-        fi
-        echo
-        echo "**Homebrew:**"
-        echo
-        brew_changes=$(brew_list | diff -U0 "$brew_before" - | grep -E '^[+-][^+-]')
-        if [ -n "$brew_changes" ]; then
-          echo '```text'; echo "$brew_changes"; echo '```'
-        else
-          echo "- no changes"
-        fi
-      } >> "$rep"
-      rm -f "$brew_before" "$out"
+      # What changed. Nix packages: old → new version, size change.
+      # Homebrew: - old, + new.
+      echo "Nix packages changed:"
+      nix store diff-closures "$before" /run/current-system | sed 's/^/  /' | grep . || echo "  none"
+      echo "Homebrew changed:"
+      brew_list | diff -U0 "$brew_before" - | grep -E '^[+-][^+-]' | sed 's/^/  /' | grep . || echo "  none"
+      rm -f "$brew_before"
       # Keep only the newest 3 generations; the weekly job frees the space.
       ${nixMacbookGc}/bin/nix-macbook-gc --generations-only
       rm -f "$failed"
-      report "ok"
-      echo "update ok"
+      echo "=== update ok ==="
     else
       fail "Update failed to build or switch."
     fi
@@ -480,9 +425,6 @@ in
   # mkAfter: runs after home-manager's activation (also in postActivation), so
   # Zen.app exists when the default browser is set below.
   system.activationScripts.postActivation.text = lib.mkAfter ''
-    # The background jobs' logs and report (see auto-update and nix-gc below).
-    mkdir -p /var/log/nix-macbook
-
     /usr/bin/pmset -b sleep 1 displaysleep 2
     /usr/bin/pmset -c sleep 1 displaysleep 10
 
@@ -628,8 +570,6 @@ in
     serviceConfig = {
       StartCalendarInterval = [{ Hour = 19; Minute = 0; }];
       AbandonProcessGroup = true; # let the failure alert stay after the job exits
-      StandardOutPath = "/var/log/nix-macbook/update.log";
-      StandardErrorPath = "/var/log/nix-macbook/update.log";
     };
   };
 
@@ -643,8 +583,6 @@ in
     command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /run/current-system/sw/bin/nix-macbook-gc";
     serviceConfig = {
       StartCalendarInterval = [{ Weekday = 0; Hour = 3; Minute = 0; }];
-      StandardOutPath = "/var/log/nix-macbook/cleanup.log";
-      StandardErrorPath = "/var/log/nix-macbook/cleanup.log";
     };
   };
 
@@ -687,13 +625,6 @@ in
       StandardErrorPath = "/tmp/mac-settings.log";
     };
   };
-
-  # Rotate the two logs: path, mode, files kept, max size in KB, no time trigger,
-  # bzip2.
-  environment.etc."newsyslog.d/nix-macbook.conf".text = ''
-    /var/log/nix-macbook/update.log 644 5 1000 * J
-    /var/log/nix-macbook/cleanup.log 644 5 1000 * J
-  '';
 
   home-manager = {
     useGlobalPkgs = true;
