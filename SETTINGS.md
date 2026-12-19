@@ -20,8 +20,8 @@ kadir-macbook
 │   │   ├── Mode ............................. Dark (never switches automatically)
 │   │   ├── Desktop picture .................. solid black                    [home.nix]
 │   │   ├── Lock screen picture .............. solid black                    [darwin.nix]
-│   │   └── Clock (Wallpaper → Clock Appearance)  serif (New York), weight 336 of 1000,
-│   │                                          large clock on screen saver and lock screen
+│   │   └── Large clock (Wallpaper → Clock Appearance)  on screen saver and lock screen
+│   │                                          (font and weight: set by hand, not in this repo)
 │   │
 │   ├── Control Center / Menu bar
 │   │   ├── Auto-hide menu bar ............... always

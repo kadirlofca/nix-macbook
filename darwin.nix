@@ -316,12 +316,6 @@ in
       # Desktop & Dock → Dim widgets on desktop: Always. 0 always, 1 never,
       # 2 automatically (each checked in System Settings on macOS 27.3).
       "com.apple.widgets".widgetAppearance = 0;
-      # The lock screen clock: System Settings writes it here as well as to the
-      # system-wide file (see CustomSystemPreferences below).
-      "com.apple.loginwindow" = {
-        ClockFontIdentifier = "newYork";
-        ClockFontWeight = 336.6120976692564;
-      };
       # FluidVoice starts itself at login (its own login item; its path in
       # /Applications never changes), without its window and without a Dock icon.
       # A plain `open` would show both, so nothing else launches it.
@@ -421,14 +415,6 @@ in
         ConfigDataInstall = true;
       };
       "/Library/Preferences/com.apple.commerce".AutoUpdate = true;
-      # Wallpaper → Clock Appearance (lock screen clock), which System Settings
-      # stores system-wide: the serif font (New York; the others are soft,
-      # rounded, stencil, slab, rail) and the weight, both as set by hand in
-      # System Settings and read back from this Mac (2026-12-19).
-      "/Library/Preferences/com.apple.loginwindow" = {
-        ClockFontIdentifier = "newYork";
-        ClockFontWeight = 336;
-      };
     };
     loginwindow.GuestEnabled = false; # no Guest User at the login window
   };
