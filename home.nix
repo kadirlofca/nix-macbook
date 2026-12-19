@@ -34,8 +34,22 @@
     # Runs the same updater as the daily job (repo checks, pull, switch), right
     # now and under the same lock.
     shellAliases.update = "sudo nix-macbook-update --now";
-    # Shown in every new terminal while the last update has failed.
+    # Tab completion (on by default; stated so it stays on).
+    enableCompletion = true;
+    # Grey ghost text as you type, accepted with →: from history first, then
+    # from completion (scans folders, commands), so `cd Projects/ni` offers
+    # `x-macbook/`.
+    autosuggestion = {
+      enable = true;
+      strategy = [ "history" "completion" ];
+    };
+    # Commands red until they are valid, green once they are.
+    syntaxHighlighting.enable = true;
     initContent = ''
+      # Completion ignores case: `projects/` completes to `Projects/`.
+      zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+
+      # Shown in every new terminal while the last update has failed.
       if [[ -r /var/db/nix-macbook-update.failed ]]; then
         print -P "%F{red}nix-macbook: last update failed:%f $(< /var/db/nix-macbook-update.failed)"
         print "  Logs: /var/log/nix-macbook/   Retry: update"

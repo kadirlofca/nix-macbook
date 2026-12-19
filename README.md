@@ -56,7 +56,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `flake.nix` | Inputs, the shared `user`/`host`/`repoUrl` values, host definition, Homebrew taps |
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
 | `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
-| `home.nix` | Git, zsh, direnv, wallpaper, Zen browser |
+| `home.nix` | Git, zsh (suggestions, completion, highlighting), direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `SETTINGS.md` | Every setting this config applies, as a tree |
 | `omniwm/settings.luau` | OmniWM window manager settings (edit here, not in OmniWM's Settings window) |
