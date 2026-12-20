@@ -107,8 +107,8 @@
       # Its background is already true black (#000000): OLED pixels stay off,
       # and it matches the black wallpaper.
       theme = "Fahrenheit";
-      # 120% of Ghostty's default 13 pt. ⌘+/⌘- still zoom from here, ⌘0 resets to it.
-      font-size = 15.6;
+      # 140% of Ghostty's default 13 pt. ⌘+/⌘- still zoom from here, ⌘0 resets to it.
+      font-size = 18.2;
       # Braille Institute's mono font, designed for legibility: easily
       # confused characters (0/O, 1/l/I, rn/m) look clearly different.
       # Installed by fonts.packages in darwin.nix.

@@ -3,3 +3,9 @@
 # Mullvad VPN (the bypass list blocks VPN providers). Its DNS is pointed at
 # this blocker, so it stays blocked while connected.
 mullvad.net
+
+# LinkedIn: work. (The Social list blocks it.) Also allows its ad and tracking
+# subdomains; uBlock Origin still blocks those in Zen.
+linkedin.com
+licdn.com
+lnkd.in
