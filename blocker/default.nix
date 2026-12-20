@@ -238,9 +238,14 @@ in
     "dns-blocker/pf.conf".text = pfRules;
     "dns-blocker/captive-portals.txt".text = captivePortals;
     "dns-blocker/daemons".text = lib.concatLines daemons;
-    # Changes to this file, the updater or flake.nix count as loosening.
+    # Changes to this file or the updater count as loosening. (Dropping the
+    # blocker from flake.nix shows up as "website blocking removed".)
     "dns-blocker/code-hash".text = builtins.hashString "sha256"
-      (lib.concatMapStrings builtins.readFile [ ./default.nix ../updater.nix ../flake.nix ]);
+      (lib.concatMapStrings builtins.readFile [ ./default.nix ../updater.nix ]);
+    # The running blocker's code, so the updater can apply everything else
+    # while a loosening change waits (updater.nix, without_loosening).
+    "dns-blocker/src/default.nix".source = ./default.nix;
+    "dns-blocker/src/updater.nix".source = ../updater.nix;
   };
 
   launchd.daemons.dnscrypt-proxy = {

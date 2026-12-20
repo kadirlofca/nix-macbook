@@ -166,62 +166,87 @@ let
     # No `nix flake update` here: GitHub updates the committed flake.lock daily and
     # only after the new versions build (.github/workflows/update.yml), so this
     # applies a set that is known to build. The pull above brought it in.
+
     # The website blocking cool-down. Compares the running system's blocker
-    # (/etc/dns-blocker, blocker/) with the new one's. Loosening: a list or
-    # domain removed, a domain allowed, the cool-down shortened, the blocker's
-    # code, settings or jobs changed (store paths aside, so package updates
-    # don't count), or the blocker gone. Loosening applies only once the same
-    # new state has been seen for the cool-down (the running system's value),
-    # timed on this Mac from the first run that saw it. Anything else applies
-    # now. A held change holds the whole update; other commits wait with it.
-    gate() {
-      local old=/run/current-system new=$1 hold=/var/db/dns-blocker/hold
-      local o=/run/current-system/etc/dns-blocker n=$1/etc/dns-blocker
-      [ -d "$o" ] || return 0 # no blocker running yet
-      lines() { sed 's/#.*//; s/[[:space:]]//g' "$1" 2>/dev/null | grep . | LC_ALL=C sort -u; }
+    # (/etc/dns-blocker, blocker/) with a new one's. Loosening: a list or domain
+    # removed, a domain allowed, the cool-down shortened, the blocker's code,
+    # settings or jobs changed (store paths aside, so package updates don't
+    # count), or the blocker gone. Prints one reason per line; none = not looser.
+    lines() { sed 's/#.*//; s/[[:space:]]//g' "$1" 2>/dev/null | grep . | LC_ALL=C sort -u; }
+    norm() { sed -E 's#/nix/store/[a-z0-9]{32}-[^/<"]*#/nix/store/-#g' "$1" 2>/dev/null; }
+    loosening() {
+      local old=/run/current-system new=$1 o=/run/current-system/etc/dns-blocker n=$1/etc/dns-blocker
+      local r job p
       gone() { comm -23 <(lines "$1") <(lines "$2") | tr '\n' ' '; } # in $1, not in $2
-      norm() { sed -E 's#/nix/store/[a-z0-9]{32}-[^/<"]*#/nix/store/-#g' "$1" 2>/dev/null; }
-      local reasons=() r job p
-      if [ ! -d "$n" ]; then
-        reasons+=("website blocking removed")
-      else
-        r=$(gone "$o/blocklists.txt" "$n/blocklists.txt"); [ -z "$r" ] || reasons+=("lists removed: $r")
-        r=$(gone "$o/blocked-domains.txt" "$n/blocked-domains.txt"); [ -z "$r" ] || reasons+=("unblocked: $r")
-        r=$(gone "$n/allowed-domains.txt" "$o/allowed-domains.txt"); [ -z "$r" ] || reasons+=("allowed: $r")
-        [ "$(lines "$n/cooldown-hours")" -ge "$(lines "$o/cooldown-hours")" ] 2>/dev/null \
-          || reasons+=("cool-down shortened")
-        for p in code-hash dnscrypt-proxy.toml pf.conf captive-portals.txt daemons; do
-          cmp -s "$o/$p" "$n/$p" || reasons+=("$p changed")
-        done
-        for job in $(cat "$o/daemons"); do
-          p=Library/LaunchDaemons/org.nixos.$job.plist
-          if [ ! -f "$new/$p" ] || [ "$(norm "$old/$p")" != "$(norm "$new/$p")" ]; then
-            reasons+=("job $job changed")
-          fi
-        done
-      fi
-      if [ ''${#reasons[@]} = 0 ]; then
-        rm -f "$hold" "$held"
-        return 0
-      fi
-      local fp since now until hours
-      fp=$({ cat "$n"/* 2>/dev/null; for job in $(cat "$o/daemons"); do norm "$new/Library/LaunchDaemons/org.nixos.$job.plist"; done; } | shasum | cut -c1-40)
+      [ -d "$o" ] || return 0 # no blocker running yet
+      if [ ! -d "$n" ]; then echo "website blocking removed"; return 0; fi
+      r=$(gone "$o/blocklists.txt" "$n/blocklists.txt"); [ -z "$r" ] || echo "lists removed: $r"
+      r=$(gone "$o/blocked-domains.txt" "$n/blocked-domains.txt"); [ -z "$r" ] || echo "unblocked: $r"
+      r=$(gone "$n/allowed-domains.txt" "$o/allowed-domains.txt"); [ -z "$r" ] || echo "allowed: $r"
+      [ "$(lines "$n/cooldown-hours")" -ge "$(lines "$o/cooldown-hours")" ] 2>/dev/null \
+        || echo "cool-down shortened"
+      for p in code-hash dnscrypt-proxy.toml pf.conf captive-portals.txt daemons; do
+        cmp -s "$o/$p" "$n/$p" || echo "$p changed"
+      done
+      for job in $(cat "$o/daemons"); do
+        p=Library/LaunchDaemons/org.nixos.$job.plist
+        if [ ! -f "$new/$p" ] || [ "$(norm "$old/$p")" != "$(norm "$new/$p")" ]; then
+          echo "job $job changed"
+        fi
+      done
+    }
+
+    # Loosening applies only once the same new blocker has been seen for the
+    # cool-down (the running system's value), timed on this Mac from the first
+    # run that saw it. Returns 0 when the new system may be applied whole.
+    gate() {
+      local new=$1 hold=/var/db/dns-blocker/hold n=$1/etc/dns-blocker
+      local reasons fp since hfp now until hours job
+      reasons=$(loosening "$new" | paste -sd ';' -)
+      if [ -z "$reasons" ]; then rm -f "$hold" "$held"; return 0; fi
+      fp=$({ cat "$n"/* 2>/dev/null; for job in $(cat /run/current-system/etc/dns-blocker/daemons); do norm "$new/Library/LaunchDaemons/org.nixos.$job.plist"; done; } | shasum | cut -c1-40)
       mkdir -p /var/db/dns-blocker
       [ -f "$hold" ] && read -r hfp since < "$hold"
       now=$(date +%s)
       if [ "$hfp" != "$fp" ]; then since=$now; echo "$fp $since" > "$hold"; fi
-      hours=$(lines "$o/cooldown-hours")
+      hours=$(lines /run/current-system/etc/dns-blocker/cooldown-hours)
       until=$(( since + hours * 3600 ))
-      echo "Website blocking loosened: $(IFS=';'; echo "''${reasons[*]}")"
+      echo "Website blocking loosened: $reasons"
       if [ "$now" -ge "$until" ]; then
         echo "  first seen $(date -r "$since" '+%F %H:%M'), cool-down of $hours h over: applying"
         rm -f "$hold" "$held"
         return 0
       fi
       echo "  first seen $(date -r "$since" '+%F %H:%M'); held until $(date -r "$until" '+%F %H:%M') ($hours h cool-down)"
-      printf '%s  %s\n' "$(date -r "$until" '+%a %H:%M')" "$(IFS=';'; echo "''${reasons[*]}")" > "$held"
+      printf '%s  %s\n' "$(date -r "$until" '+%a %H:%M')" "$reasons" > "$held"
       chmod 644 "$held"
       return 1
+    }
+
+    # While the blocker change waits, everything else still applies: build the
+    # new commit with the running blocker's code (kept in the system, under
+    # /etc/dns-blocker/src) and its lists merged so that only the tightening
+    # goes in: blocked lists and domains = old + new, allowed = in both,
+    # cool-down = the longer. Prints the system if it isn't looser (a blocker
+    # override elsewhere, e.g. in darwin.nix, still is: then all of it waits).
+    without_loosening() {
+      local o=/run/current-system/etc/dns-blocker wt sys
+      [ -f "$o/src/default.nix" ] && [ -f "$o/src/updater.nix" ] || return 1
+      wt=$(as_user /usr/bin/mktemp -d /tmp/nix-macbook-partial.XXXXXX) || return 1
+      rmdir "$wt"
+      as_user git worktree add --quiet --detach "$wt" HEAD || return 1
+      as_user cp "$o/src/default.nix" "$wt/blocker/default.nix"
+      as_user cp "$o/src/updater.nix" "$wt/updater.nix"
+      { lines "$o/blocklists.txt"; lines "$wt/blocker/blocklists.txt"; } | sort -u | as_user tee "$wt/blocker/blocklists.n" >/dev/null
+      { lines "$o/blocked-domains.txt"; lines "$wt/blocker/blocked-domains.txt"; } | sort -u | as_user tee "$wt/blocker/blocked-domains.n" >/dev/null
+      comm -12 <(lines "$o/allowed-domains.txt") <(lines "$wt/blocker/allowed-domains.txt") | as_user tee "$wt/blocker/allowed-domains.n" >/dev/null
+      for f in blocklists blocked-domains allowed-domains; do
+        as_user mv "$wt/blocker/$f.n" "$wt/blocker/$f.txt"
+      done
+      { lines "$o/cooldown-hours"; lines "$wt/blocker/cooldown-hours"; } | sort -n | tail -1 | as_user tee "$wt/blocker/cooldown-hours" >/dev/null
+      sys=$(nix build --no-link --print-out-paths "$wt#darwinConfigurations.${host}.system" 2>/dev/null)
+      as_user git worktree remove --force "$wt"
+      [ -n "$sys" ] && [ -z "$(loosening "$sys")" ] && echo "$sys"
     }
 
     brew_list() { as_user /opt/homebrew/bin/brew list --versions 2>/dev/null; }
@@ -232,9 +257,18 @@ let
     new=$(nix build --no-link --print-out-paths "$repo#darwinConfigurations.${host}.system") \
       || fail "Update failed to build."
     if ! gate "$new"; then
-      rm -f "$brew_before"
-      echo "=== held: nothing applied ==="
-      exit 0
+      new=$(without_loosening)
+      if [ -z "$new" ]; then
+        rm -f "$brew_before"
+        echo "=== held: nothing applied (the blocker change can't be separated) ==="
+        exit 0
+      fi
+      if [ "$new" = "$before" ]; then
+        rm -f "$brew_before"
+        echo "=== held: the rest is already applied ==="
+        exit 0
+      fi
+      echo "Applying everything else now; the loosening waits."
     fi
     # Switch to exactly the system the gate checked (what `darwin-rebuild
     # switch` does after its own build): make it the current generation, then

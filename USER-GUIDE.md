@@ -17,8 +17,9 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
   `grep -h === /var/log/nix-macbook/*.log`
 - Updates are skipped while the repo has uncommitted changes. Commit or stash.
 - Commits you have not pushed yet are applied too.
-- A change that loosens website blocking (README.md, "Website blocking") holds
-  the whole update for 1 hour; new terminals show a yellow line until when.
+- A change that loosens website blocking (README.md, "Website blocking") waits
+  1 hour; the rest of the update applies at once. New terminals show a yellow
+  line until when.
 
 ## Changing things
 - Edit the `.nix` files, commit, then run `update`. (`sudo darwin-rebuild switch

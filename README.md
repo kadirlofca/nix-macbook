@@ -124,11 +124,14 @@ It is meant to be hard to switch off on a whim:
   guardian sets it back.
 - **Cool-down**: the update job applies anything that loosens blocking only
   after it has seen the same change for 1 hour: removing a list or domain,
-  allowing a domain, shortening the cool-down, or changing `blocker/`,
-  `updater.nix`, `flake.nix` or the blocker's jobs (also from `darwin.nix`).
-  The whole update waits with it; new terminals show a yellow line until when.
-  Adding lists or domains applies at the next update. While a change is held,
-  the job checks hourly, so it applies within the hour after the cool-down.
+  allowing a domain, shortening the cool-down, or changing `blocker/default.nix`,
+  `updater.nix` or the blocker's jobs (also from `darwin.nix`). Only the
+  loosening waits: everything else in the update, and any tightening in the
+  same edit (added lists or domains), applies at once, built against the
+  blocker that is running. New terminals show a yellow line until when. While a
+  change is held, the job checks hourly, so it applies within the hour after
+  the cool-down. Exception: a blocker override made outside `blocker/` (e.g. in
+  `darwin.nix`) can't be separated, so the whole update waits with it.
 
 **Hotel or café Wi-Fi with a login page**: `sudo dns-portal`. It only works
 while the internet doesn't, and lasts until you're online or 5 minutes.
