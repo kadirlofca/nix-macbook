@@ -41,7 +41,10 @@
     # `x-macbook/`.
     autosuggestion = {
       enable = true;
-      strategy = [ "history" "completion" ];
+      strategy = [
+        "history"
+        "completion"
+      ];
     };
     # Commands red until they are valid, green once they are.
     syntaxHighlighting.enable = true;
@@ -82,7 +85,10 @@
       key = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
       signByDefault = false;
     };
-    ignores = [ ".DS_Store" ".direnv/" ];
+    ignores = [
+      ".DS_Store"
+      ".direnv/"
+    ];
   };
 
   # GitHub CLI. Log in once by hand: gh auth login. Clones over SSH, matching
@@ -165,19 +171,22 @@
     # Zen's own password manager is off, so it never saves a copy.
     policies.PasswordManagerEnabled = false;
 
-    policies.ExtensionSettings = builtins.mapAttrs (_: slug: {
-      install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
-      installation_mode = "force_installed";
-    }) {
-      # Slugs checked against the addons.mozilla.org API by extension ID.
-      "jid1-q4sG8pYhq8KGHs@jetpack" = "adblock-for-youtube"; # AdBlocker for YouTube
-      "password-manager-firefox-extension@apple.com" = "icloud-passwords"; # iCloud Passwords (Apple)
-      "uBlock0@raymondhill.net" = "ublock-origin"; # uBlock Origin (Mozilla Recommended)
-      # Auto Tab Discard (Mozilla Recommended): unloads idle tabs on a timer.
-      # Zen has no timer of its own since 1.12.9b, and Firefox's low-memory
-      # unloader is off on macOS (browser.lowMemoryResponseMask = 0, kept so).
-      "{c2c003ee-bd69-42a2-b0e9-6f34222cb046}" = "auto-tab-discard";
-    };
+    policies.ExtensionSettings =
+      builtins.mapAttrs
+        (_: slug: {
+          install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
+          installation_mode = "force_installed";
+        })
+        {
+          # Slugs checked against the addons.mozilla.org API by extension ID.
+          "jid1-q4sG8pYhq8KGHs@jetpack" = "adblock-for-youtube"; # AdBlocker for YouTube
+          "password-manager-firefox-extension@apple.com" = "icloud-passwords"; # iCloud Passwords (Apple)
+          "uBlock0@raymondhill.net" = "ublock-origin"; # uBlock Origin (Mozilla Recommended)
+          # Auto Tab Discard (Mozilla Recommended): unloads idle tabs on a timer.
+          # Zen has no timer of its own since 1.12.9b, and Firefox's low-memory
+          # unloader is off on macOS (browser.lowMemoryResponseMask = 0, kept so).
+          "{c2c003ee-bd69-42a2-b0e9-6f34222cb046}" = "auto-tab-discard";
+        };
 
     # Extension settings through managed storage (the extension's schema.json
     # lists what it accepts). Changes made in its options page still win.
@@ -190,20 +199,39 @@
       # wins over its dashboard). Keys from its assets/assets.json (1.77.4).
       "uBlock0@raymondhill.net".toOverwrite.filterLists = [
         # uBO's defaults ("user-filters" keeps My filters on)
-        "user-filters" "ublock-filters" "ublock-badware" "ublock-privacy"
-        "ublock-unbreak" "ublock-quick-fixes" "easylist" "easyprivacy"
-        "urlhaus-1" "plowe-0"
+        "user-filters"
+        "ublock-filters"
+        "ublock-badware"
+        "ublock-privacy"
+        "ublock-unbreak"
+        "ublock-quick-fixes"
+        "easylist"
+        "easyprivacy"
+        "urlhaus-1"
+        "plowe-0"
         # more ads, URL tracking parameters, phishing
-        "adguard-generic" "adguard-spyware-url" "curben-phishing"
+        "adguard-generic"
+        "adguard-spyware-url"
+        "curben-phishing"
         # annoyances: cookie notices, pop-ups, social/chat/AI widgets, newsletter
         # and notification prompts, app banners. Not Anti-Facebook (breaks
         # Facebook logins and embeds).
-        "adguard-cookies" "ublock-cookies-adguard" "fanboy-cookiemonster"
-        "ublock-cookies-easylist" "adguard-social" "fanboy-social"
-        "adguard-popup-overlays" "adguard-mobile-app-banners"
-        "adguard-other-annoyances" "adguard-widgets" "easylist-annoyances"
-        "easylist-chat" "fanboy-ai-suggestions" "easylist-newsletters"
-        "easylist-notifications" "ublock-annoyances"
+        "adguard-cookies"
+        "ublock-cookies-adguard"
+        "fanboy-cookiemonster"
+        "ublock-cookies-easylist"
+        "adguard-social"
+        "fanboy-social"
+        "adguard-popup-overlays"
+        "adguard-mobile-app-banners"
+        "adguard-other-annoyances"
+        "adguard-widgets"
+        "easylist-annoyances"
+        "easylist-chat"
+        "fanboy-ai-suggestions"
+        "easylist-newsletters"
+        "easylist-notifications"
+        "ublock-annoyances"
       ];
     };
 
@@ -251,8 +279,16 @@
       containersForce = true;
       # Only Personal and Work; containersForce removes any others.
       containers = {
-        Personal = { id = 1; icon = "fingerprint"; color = "blue"; };
-        Work = { id = 2; icon = "briefcase"; color = "orange"; };
+        Personal = {
+          id = 1;
+          icon = "fingerprint";
+          color = "blue";
+        };
+        Work = {
+          id = 2;
+          icon = "briefcase";
+          color = "orange";
+        };
       };
 
       # Only Personal and Work, in that order; spacesForce removes any others.
@@ -265,14 +301,16 @@
           container = 1;
           theme = {
             type = "gradient";
-            colors = [{
-              red = 54;
-              green = 54;
-              blue = 54;
-              algorithm = "floating";
-              type = "explicit-lightness";
-              lightness = 21;
-            }];
+            colors = [
+              {
+                red = 54;
+                green = 54;
+                blue = 54;
+                algorithm = "floating";
+                type = "explicit-lightness";
+                lightness = 21;
+              }
+            ];
             opacity = 0.35;
             texture = 0.25;
           };
@@ -286,21 +324,49 @@
           container = 2;
           theme = {
             type = "gradient";
-            colors = [{
-              # Light gray-blue.
-              red = 128;
-              green = 144;
-              blue = 168;
-              algorithm = "floating";
-              type = "explicit-lightness";
-              lightness = 58;
-            }];
+            colors = [
+              {
+                # Light gray-blue.
+                red = 128;
+                green = 144;
+                blue = 168;
+                algorithm = "floating";
+                type = "explicit-lightness";
+                lightness = 58;
+              }
+            ];
             opacity = 0.35;
             texture = 0.25;
           };
         };
       };
     };
+  };
+
+  # Settings macOS keeps per Mac (the ByHost files). nix-darwin's controlcenter
+  # options write these under the wrong file name, so they live here.
+  # Menu bar items take effect at the next login (no ControlCenter restart, so
+  # the nightly update doesn't flicker the menu bar).
+  targets.darwin.currentHostDefaults = {
+    "com.apple.controlcenter" = {
+      # 2 = show when active, 8 = don't show; this Mac's values.
+      BatteryShowPercentage = false;
+      Sound = 2;
+      WiFi = 8;
+      Bluetooth = 8;
+      AirDrop = 8;
+      FocusModes = 8;
+      NowPlaying = 8;
+      Spotlight = 8;
+      VoiceControl = 8;
+      # Menu Bar → Show suggestions in Control Gallery: off.
+      ShowSuggestions = false;
+    };
+    # Wallpaper → Clock Appearance → Show large clock: On screen saver and lock
+    # screen (unset, it was "On lock screen only").
+    "com.apple.screensaver".showClock = true;
+    # Spotlight's menu bar icon is Spotlight's own setting since macOS 26.
+    "com.apple.Spotlight".MenuItemHidden = true;
   };
 
   programs.direnv = {

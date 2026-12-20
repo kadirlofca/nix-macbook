@@ -14,7 +14,12 @@
 #   but this Mac, except by dnscrypt-proxy itself (and root), so apps can't
 #   ask another DNS server directly.
 # Changing it is a normal config change: edit these files, commit, `update`.
-{ lib, pkgs, user, ... }:
+{
+  lib,
+  pkgs,
+  user,
+  ...
+}:
 let
   etc = "/etc/dns-blocker";
   state = "/var/lib/dns-blocker";
@@ -25,10 +30,17 @@ let
   uid = 535; # nix-darwin's id for _dnscrypt-proxy (modules/misc/ids.nix)
 
   # The blocker's jobs, which the guardian keeps running.
-  daemons = [ "dnscrypt-proxy" "dns-guardian" "dns-blocker-lists" ];
+  daemons = [
+    "dnscrypt-proxy"
+    "dns-guardian"
+    "dns-blocker-lists"
+  ];
 
   settings = {
-    listen_addresses = [ "127.0.0.1:53" "[::1]:53" ];
+    listen_addresses = [
+      "127.0.0.1:53"
+      "[::1]:53"
+    ];
     # Starts as root to listen on port 53, then switches to this user.
     user_name = "_dnscrypt-proxy";
     # Resolvers from the public list that use DNSSEC, keep no logs and don't
@@ -42,7 +54,10 @@ let
     require_nolog = true;
     require_nofilter = true;
     # Used only to fetch the resolver list before any resolver works.
-    bootstrap_resolvers = [ "9.9.9.11:53" "1.1.1.1:53" ];
+    bootstrap_resolvers = [
+      "9.9.9.11:53"
+      "1.1.1.1:53"
+    ];
     ignore_system_dns = true;
     block_unqualified = true;
     block_undelegated = true;
@@ -221,18 +236,27 @@ in
     shell = "/usr/bin/false";
     description = "dnscrypt-proxy (website blocking)";
   };
-  users.groups._dnscrypt-proxy = { gid = uid; description = "dnscrypt-proxy"; };
+  users.groups._dnscrypt-proxy = {
+    gid = uid;
+    description = "dnscrypt-proxy";
+  };
   users.knownUsers = [ "_dnscrypt-proxy" ];
   users.knownGroups = [ "_dnscrypt-proxy" ];
 
-  environment.systemPackages = [ guardian lists portal ];
+  environment.systemPackages = [
+    guardian
+    lists
+    portal
+  ];
 
   # Fixed paths, so editing a list never changes a job's definition.
   environment.etc = {
     "dns-blocker/blocklists.txt".source = ./blocklists.txt;
     "dns-blocker/blocked-domains.txt".source = ./blocked-domains.txt;
     "dns-blocker/allowed-domains.txt".source = ./allowed-domains.txt;
-    "dns-blocker/dnscrypt-proxy.toml".source = (pkgs.formats.toml { }).generate "dnscrypt-proxy.toml" settings;
+    "dns-blocker/dnscrypt-proxy.toml".source =
+      (pkgs.formats.toml { }).generate "dnscrypt-proxy.toml"
+        settings;
     "dns-blocker/pf.conf".text = pfRules;
     "dns-blocker/captive-portals.txt".text = captivePortals;
   };
@@ -258,7 +282,12 @@ in
     command = "${lists}/bin/dns-blocker-lists";
     serviceConfig = {
       RunAtLoad = true;
-      StartCalendarInterval = [{ Hour = 12; Minute = 0; }];
+      StartCalendarInterval = [
+        {
+          Hour = 12;
+          Minute = 0;
+        }
+      ];
     };
   };
 

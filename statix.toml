@@ -1,0 +1,5 @@
+# statix (the Nix linter in the lint check, flake.nix) reads this.
+# repeated_keys: settings are grouped by topic, each next to its comment
+# (`system.defaults = …` here, `system.activationScripts = …` there), rather
+# than merged into one block per top-level key.
+disabled = ["repeated_keys"]

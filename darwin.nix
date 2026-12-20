@@ -1,4 +1,11 @@
-{ lib, pkgs, user, host, repoUrl, ... }:
+{
+  lib,
+  pkgs,
+  user,
+  host,
+  repoUrl,
+  ...
+}:
 let
   # user and host come from flake.nix (specialArgs).
   home = "/Users/${user}";
@@ -202,7 +209,11 @@ in
   # Atkinson Hyperlegible Mono: Ghostty's font, chosen for legibility (home.nix).
   fonts.packages = [ pkgs.atkinson-hyperlegible-mono ];
 
-  environment.systemPackages = [ nixMacbookUpdate nixMacbookGc pkgs.omniwm ];
+  environment.systemPackages = [
+    nixMacbookUpdate
+    nixMacbookGc
+    pkgs.omniwm
+  ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
   # analytics. Claude Code: usage telemetry and error reports.
@@ -282,7 +293,7 @@ in
     # only while in use. Hidden: Spotlight, Siri, Wi-Fi, Bluetooth, AirDrop,
     # Focus, Now Playing, Voice Control and the input menu. The per-item choices live in the ByHost file, which nix-darwin's
     # controlcenter.* options write under the wrong name (no hardware UUID), so
-    # they are set in postActivation below instead.
+    # they are set with home-manager's currentHostDefaults in home.nix instead.
     menuExtraClock = {
       IsAnalog = false;
       ShowDayOfWeek = true;
@@ -421,6 +432,15 @@ in
         ConfigDataInstall = true;
       };
       "/Library/Preferences/com.apple.commerce".AutoUpdate = true;
+      # Analytics & Improvements: don't share Mac analytics with Apple or with
+      # app developers.
+      "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory" = {
+        AutoSubmit = false;
+        ThirdPartyDataSubmit = false;
+      };
+      # Battery > Options: optimize video streaming on battery (Mac-wide).
+      "/Library/Preferences/.GlobalPreferences"."com.apple.coremedia.optimizeVideoStreamingOnBattery" =
+        true;
     };
     loginwindow.GuestEnabled = false; # no Guest User at the login window
   };
@@ -437,32 +457,16 @@ in
     /usr/bin/pmset -b sleep 1 displaysleep 2
     /usr/bin/pmset -c sleep 1 displaysleep 10
 
-    # Menu bar items (see the menu bar comment above), in the ByHost file.
-    # 2 = show when active, 8 = don't show; this Mac's values.
-    # Takes effect at the next login (no ControlCenter restart, so the nightly
-    # switch doesn't flicker the menu bar).
     as_primary_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
-    menubar_item() { as_primary_user defaults -currentHost write com.apple.controlcenter "$@"; }
-    menubar_item BatteryShowPercentage -bool false
-    # Menu Bar → Show suggestions in Control Gallery: off. ByHost, unlike most
-    # Menu Bar settings (read from this Mac, 2026-12-19).
-    menubar_item ShowSuggestions -bool false
 
-    # Wallpaper → Clock Appearance → Show large clock: On screen saver and lock
-    # screen (showClock true; unset, it was "On lock screen only"). ByHost.
-    as_primary_user defaults -currentHost write com.apple.screensaver showClock -bool true
+    # Menu bar: the ByHost values are in home.nix (currentHostDefaults). These
+    # keys must be absent, and no option deletes a key, so they stay here.
+    # ShowSuggestions belongs in the ByHost file only; this Mac has no
+    # "visible" key for hidden items, so drop any a fresh Mac has.
     as_primary_user defaults delete com.apple.controlcenter ShowSuggestions 2>/dev/null || true
-    menubar_item Sound -int 2
-    for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl; do
-      menubar_item "$item" -int 8
-      # This Mac has no "visible" key for hidden items; drop any a fresh Mac has.
+    for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl Sound Siri; do
       as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC $item" 2>/dev/null || true
     done
-    as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Sound" 2>/dev/null || true
-    as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC Siri" 2>/dev/null || true
-
-    # Spotlight's menu bar icon is Spotlight's own setting on macOS 26.
-    as_primary_user defaults -currentHost write com.apple.Spotlight MenuItemHidden -bool true
 
     # Window shortcuts macOS would otherwise compete with OmniWM for, off.
     # System Settings > Keyboard > Keyboard Shortcuts keeps them as numbered
@@ -537,11 +541,8 @@ in
     # A failure here only warns: it must never stop the rest of the switch.
     finder_grid || echo "warning: setting Finder's snap to grid failed"
 
-    # Analytics & Improvements: don't share Mac analytics with Apple or with app
-    # developers. Mac-wide, so root writes it. Homebrew's own analytics switch
-    # is per install; turn it off too (HOMEBREW_NO_ANALYTICS covers shells).
-    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false
-    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
+    # Homebrew's own analytics switch is per install; turn it off (Mac
+    # analytics are in CustomSystemPreferences; HOMEBREW_NO_ANALYTICS covers shells).
     as_primary_user /opt/homebrew/bin/brew analytics off || true
 
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
@@ -574,12 +575,10 @@ in
       fi
     fi
 
-    # Battery: don't dim the display on battery; optimize video streaming on
-    # battery (System Settings > Battery > Options). The second is a system-wide
-    # preference; the notification tells running apps it changed.
+    # Battery: don't dim the display on battery (no nix-darwin option). Video
+    # streaming is in CustomSystemPreferences; the notification tells running
+    # apps it changed.
     /usr/bin/pmset -b lessbright 0
-    defaults write /Library/Preferences/.GlobalPreferences \
-      com.apple.coremedia.optimizeVideoStreamingOnBattery -bool true
     /usr/bin/notifyutil -p com.apple.coremedia.optimizeVideoStreamingOnBattery
 
     # Ghostty opens what Terminal opens by default: .command and .tool scripts
@@ -626,7 +625,12 @@ in
   launchd.daemons.auto-update = {
     command = "/run/current-system/sw/bin/nix-macbook-update";
     serviceConfig = {
-      StartCalendarInterval = [{ Hour = 19; Minute = 0; }];
+      StartCalendarInterval = [
+        {
+          Hour = 19;
+          Minute = 0;
+        }
+      ];
       AbandonProcessGroup = true; # let the failure alert stay after the job exits
     };
   };
@@ -640,7 +644,13 @@ in
   launchd.daemons.nix-gc = {
     command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /run/current-system/sw/bin/nix-macbook-gc";
     serviceConfig = {
-      StartCalendarInterval = [{ Weekday = 0; Hour = 3; Minute = 0; }];
+      StartCalendarInterval = [
+        {
+          Weekday = 0;
+          Hour = 3;
+          Minute = 0;
+        }
+      ];
     };
   };
 

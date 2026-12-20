@@ -12,6 +12,7 @@ kadir-macbook
 ├── System Settings ................................................ darwin.nix
 │   ├── Appearance: dark mode, lock screen picture
 │   ├── Menu bar and Control Center: auto-hide, clock, shown/hidden items
+│   │   (shown/hidden items and the lock screen clock: home.nix)
 │   ├── Desktop & Dock: Dock, widgets, Stage Manager, tiling, Mission
 │   │   Control, hot corners, animation speeds
 │   ├── Battery and sleep timers, Lock Screen password delay
@@ -48,13 +49,14 @@ Logs: `/var/log/nix-macbook/`, one file per job and day, kept 90 days
 
 ## Check these after a macOS update
 
-nix-darwin has no option for these, so they are written by hand: by shell
-code in `postActivation` (darwin.nix, blocker/) or by `tools/mac-settings.m`
-through private macOS frameworks. A macOS update can rename or move them, and
-nothing fails loudly when it does.
+Built-in nix-darwin and home-manager options come first; shell is the
+fallback. These are undocumented preference keys, or have no option and are
+written by shell code in `postActivation` (darwin.nix, blocker/) or by
+`tools/mac-settings.m` through private macOS frameworks. A macOS update can
+rename or move them, and nothing fails loudly when it does.
 
 - Menu bar items, Control Gallery suggestions, large lock screen clock
-  (ByHost preferences)
+  (ByHost preferences, home.nix `currentHostDefaults`)
 - Window shortcuts (symbolic hotkey numbers) and the menu-item shortcuts
   ⌘M, ⌘H, ⌥⌘H, ⌃⌘F
 - Finder snap to grid, lock screen picture, analytics switches, video
