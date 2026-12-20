@@ -25,6 +25,7 @@ first `darwin-rebuild switch`. Its closing message lists the few manual steps.
    runner, and commits the new `flake.lock` only if the build succeeds.
 2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
    It never resolves versions itself, so it only gets versions that built.
+   Changes that loosen website blocking wait 24 hours first (below).
 
 Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
@@ -40,12 +41,8 @@ to you, and the Mac stays on the last good versions.
 update   # run the Mac's update right now: sudo nix-macbook-update --now
 ```
 
-To apply your own edits (commit or stash them afterwards, or the nightly update
-is skipped):
-
-```sh
-sudo darwin-rebuild switch --flake ~/Projects/nix-macbook#kadir-macbook
-```
+To apply your own edits: commit them (pushing is optional; local commits are
+applied too), then run `update`.
 
 Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 
@@ -55,7 +52,9 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 |---|---|
 | `flake.nix` | Inputs, the shared `user`/`host`/`repoUrl` values, host definition, Homebrew taps |
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
-| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
+| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty) |
+| `updater.nix` | The Mac's update job (with the blocking cool-down) and the weekly cleanup |
+| `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains, cool-down |
 | `home.nix` | Git, zsh (suggestions, completion, highlighting), direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `SETTINGS.md` | Every setting this config applies, as a tree |
@@ -64,6 +63,53 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `tools/mac-settings.m` | Auto-brightness, keyboard backlight, Night Shift, charge limit and the Finder sidebar favorite (settings with no preferences file) |
 | `.github/workflows/` | Daily input update (`update.yml`) and build check (`build.yml`) |
 | `USER-GUIDE.md` | Day-to-day behaviour and gotchas |
+
+## Website blocking
+
+Every app's DNS goes through dnscrypt-proxy on this Mac (`blocker/`), which
+blocks ads, trackers, malware, social media, adult sites, gambling, Apple
+telemetry, other DNS/VPN/proxy services (Mullvad allowed), and your own list:
+YouTube, Discord, Twitch, Kick. The rest is sent encrypted to public resolvers
+that keep no logs. The lists download daily at 12:00 (HaGeZi, ~740,000 domains).
+
+| File | |
+|---|---|
+| `blocker/blocklists.txt` | Downloaded lists |
+| `blocker/blocked-domains.txt` | Your own blocked domains (each covers its subdomains) |
+| `blocker/allowed-domains.txt` | Never blocked |
+| `blocker/cooldown-hours` | 24 |
+
+It is meant to be hard to switch off on a whim:
+
+- **Guardian** (every minute, and at once when network settings change): sets
+  every network service's DNS back to `127.0.0.1`, restarts stopped or edited
+  blocker jobs, re-enables the firewall rule. Logged to
+  `/var/log/nix-macbook/dns-blocker.log`.
+- **Firewall (pf)**: DNS sent anywhere but this Mac (ports 53, 853, 8853) is
+  dropped, except from the blocker itself, so apps can't ask another server.
+  Zen's own DNS over HTTPS is off and locked. Mullvad, if installed, is pointed
+  at the blocker.
+- **Cool-down**: the update job applies anything that loosens blocking only
+  after it has seen the same change for 24 hours: removing a list or domain,
+  allowing a domain, shortening the cool-down, or changing `blocker/`,
+  `updater.nix`, `flake.nix` or the blocker's jobs (also from `darwin.nix`).
+  The whole update waits with it; new terminals show a yellow line until when.
+  Adding lists or domains applies at the next update. While a change is held,
+  the job checks hourly, so it applies within the hour after the 24 h.
+
+**Hotel or café Wi-Fi with a login page**: `sudo dns-portal`. It only works
+while the internet doesn't, and lasts until you're online or 5 minutes.
+
+**Break glass** (the blocker itself is broken and you're offline): stop the
+guardian and use the network's DNS until the next update or restart:
+
+```sh
+sudo launchctl bootout system/org.nixos.dns-guardian
+sudo networksetup -setdnsservers Wi-Fi Empty
+```
+
+(Applying with `sudo darwin-rebuild switch` directly skips the cool-down, so
+don't use it for everyday changes.)
 
 ## Not managed
 

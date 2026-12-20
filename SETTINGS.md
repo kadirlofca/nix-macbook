@@ -219,6 +219,7 @@ kadir-macbook
 │       │   └── Auto Tab Discard ................. unloads tabs idle 1 hour; no 💤 in titles
 │       ├── Mod .............................. Left close button
 │       ├── Search engine .................... DuckDuckGo
+│       ├── DNS over HTTPS ................... off, locked (DNS goes to the blocker) [blocker/]
 │       ├── Telemetry and studies ............ off (policies)
 │       ├── Built-in password manager ........ off (policy); passwords come from Apple
 │       ├── Containers
@@ -246,7 +247,10 @@ kadir-macbook
 │   │                                          line height +25% (≈1.5), no progress bar
 │   ├── zsh
 │   │   ├── `update` ......................... update now (sudo nix-macbook-update --now)
-│   │   └── New terminals .................... show a red line while the last update has failed
+│   │   ├── New terminals .................... show a red line while the last update has failed,
+│   │   │                                      a yellow one while a blocking change is held
+│   │   └── `sudo dns-portal` ................ network's DNS for a Wi-Fi login page (only while
+│   │                                          offline; until online or 5 min)
 │   ├── git
 │   │   ├── Name and email ................... set
 │   │   ├── Default branch ................... main
@@ -264,9 +268,28 @@ kadir-macbook
 │   │                                          telemetry and error reports   [darwin.nix]
 │   └── direnv + nix-direnv .................. loads each project's own toolchain
 │
-└── Background jobs                                                       [darwin.nix]
-    ├── Daily update, 19:00
+├── Website blocking, whole Mac                                         [blocker/]
+│   ├── Resolver ............................. dnscrypt-proxy on 127.0.0.1 and ::1; every
+│   │                                          network service's DNS; encrypted to public
+│   │                                          resolvers with DNSSEC, no logs, no filtering
+│   ├── Lists (HaGeZi, daily 12:00) .......... Pro, Threat Intelligence (medium), Social,
+│   │                                          NSFW, Gambling (medium), Pop-up ads, Native
+│   │                                          Apple, DoH/VPN/Tor/proxy bypass
+│   ├── Also blocked ......................... YouTube, Discord, Twitch, Kick, iCloud Private
+│   │                                          Relay
+│   ├── Allowed .............................. Mullvad (its DNS set to the blocker if installed)
+│   ├── Firewall (pf) ........................ DNS (53, 853, 8853) only to this Mac, except
+│   │                                          the resolver itself and root
+│   ├── Guardian ............................. every minute and on network changes: DNS,
+│   │                                          jobs and firewall rule put back
+│   │                                          (log: /var/log/nix-macbook/dns-blocker.log)
+│   └── Cool-down ............................ 24 h before a loosening change applies
+│
+└── Background jobs                                       [updater.nix, darwin.nix]
+    ├── Daily update, 19:00 (job wakes hourly)
     │   ├── Pulls the repo (GitHub has already built the newest versions)
+    │   ├── Builds it; holds it if it loosens website blocking and the cool-down
+    │   │   hasn't passed (checked hourly while held)
     │   ├── Applies it, keeps the 3 newest generations
     │   ├── Skips if updated in the last 20 h, the repo has edits, or < 20 GB free
     │   ├── On failure: on-screen alert + red line in new terminals

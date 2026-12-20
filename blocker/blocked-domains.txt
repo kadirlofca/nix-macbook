@@ -1,0 +1,51 @@
+# Blocked on top of the lists. Each domain also blocks its subdomains.
+# Adding a line applies at the next update; removing one waits out the
+# cool-down.
+
+# YouTube
+youtube.com
+youtu.be
+yt.be
+youtube-nocookie.com
+youtubekids.com
+ytimg.com
+googlevideo.com
+youtubei.googleapis.com
+youtube.googleapis.com
+yt3.ggpht.com
+yt4.ggpht.com
+youtube-ui.l.google.com
+wide-youtube.l.google.com
+
+# Discord
+discord.com
+discord.gg
+discord.co
+discord.dev
+discord.new
+discord.gift
+discord.media
+discordapp.com
+discordapp.net
+discordcdn.com
+discordstatus.com
+dis.gd
+
+# Twitch
+twitch.tv
+ttvnw.net
+jtvnw.net
+twitchcdn.net
+twitchsvc.net
+ext-twitch.tv
+twitch.a2z.com
+# Amazon IVS: Twitch's and Kick's video streams
+live-video.net
+
+# Kick
+kick.com
+
+# iCloud Private Relay (it would send Safari's lookups past this blocker);
+# blocking these turns it off. Also in the bypass list.
+mask.icloud.com
+mask-h2.icloud.com

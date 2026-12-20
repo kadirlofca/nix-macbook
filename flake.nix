@@ -46,6 +46,10 @@
       specialArgs = { inherit user host repoUrl; };
       modules = [
         ./darwin.nix
+        # The updater and the website blocker: kept apart from darwin.nix
+        # because changes to them wait out the blocker's cool-down.
+        ./updater.nix
+        ./blocker
         # Records the commit each system was built from (darwin-version shows it).
         { system.configurationRevision = self.rev or self.dirtyRev or null; }
         home-manager.darwinModules.home-manager

@@ -16,11 +16,16 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
   `grep -h === /var/log/nix-macbook/*.log`
 - Updates are skipped while the repo has uncommitted changes. Commit or stash.
 - Commits you have not pushed yet are applied too.
+- A change that loosens website blocking (README.md, "Website blocking") holds
+  the whole update for 24 hours; new terminals show a yellow line until when.
 
 ## Changing things
-- Edit the `.nix` files, then apply:
-  `sudo darwin-rebuild switch --flake ~/Projects/nix-macbook#kadir-macbook`
-- New files are invisible to that command until you `git add` them.
+- Edit the `.nix` files, commit, then run `update`. (`sudo darwin-rebuild switch
+  --flake ~/Projects/nix-macbook#kadir-macbook` applies uncommitted edits, but
+  skips the website blocking cool-down.)
+- New files are invisible to Nix until you `git add` them.
+- Blocked sites: `blocker/blocked-domains.txt`. Unblocking waits 24 hours.
+- A Wi-Fi login page that won't load: `sudo dns-portal`.
 - Don't edit `flake.lock` by hand; GitHub keeps it current.
 - Apps: add the cask to `homebrew.casks` in `darwin.nix`. Anything installed
   with `brew install` is removed at the next apply (its data is kept).
