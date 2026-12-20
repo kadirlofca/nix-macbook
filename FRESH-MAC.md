@@ -69,7 +69,6 @@ Everything to do on a new Mac, in order. The config handles the rest
 
 ## 6. Things the config can't set
 
-- [ ] **LeechBlock NG**: re-enter your block lists in Zen
 - [ ] **Zen pinned tabs**: pin what you use
 - [ ] **Wallpaper**: "Show on all Spaces" if you want it (already black)
 - [ ] **Lock screen clock**: font and weight (Wallpaper › Clock Appearance)
@@ -85,7 +84,7 @@ Everything to do on a new Mac, in order. The config handles the rest
       `dig +short github.com` gives an address
 - [ ] `darwin-version` shows the latest commit
 - [ ] Dock on the right, menu bar hides itself, OmniWM tiles new windows
-- [ ] Zen opens with uBlock Origin, LeechBlock, AdBlocker for YouTube, Auto Tab
+- [ ] Zen opens with uBlock Origin, AdBlocker for YouTube, Auto Tab
       Discard and iCloud Passwords installed
 - [ ] The next evening, `/var/log/nix-macbook/update-DATE.log` shows the 19:00
       update ran

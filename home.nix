@@ -171,7 +171,6 @@
     }) {
       # Slugs checked against the addons.mozilla.org API by extension ID.
       "jid1-q4sG8pYhq8KGHs@jetpack" = "adblock-for-youtube"; # AdBlocker for YouTube
-      "leechblockng@proginosko.com" = "leechblock-ng"; # LeechBlock NG
       "password-manager-firefox-extension@apple.com" = "icloud-passwords"; # iCloud Passwords (Apple)
       "uBlock0@raymondhill.net" = "ublock-origin"; # uBlock Origin (Mozilla Recommended)
       # Auto Tab Discard (Mozilla Recommended): unloads idle tabs on a timer.

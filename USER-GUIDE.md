@@ -48,7 +48,7 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
   Apps with their own "open terminal" setting must be pointed at it by hand.
 
 ## Not managed
-Privacy permissions, sign-ins, LeechBlock block lists, Zen pinned tabs, SSH keys,
+Privacy permissions, sign-ins, Zen pinned tabs, SSH keys,
 Docker's memory and disk limits,
 Control Center layout, Xcode, DaVinci Resolve.
 

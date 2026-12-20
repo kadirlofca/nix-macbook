@@ -67,7 +67,7 @@ nothing fails loudly when it does.
 
 Privacy permissions (microphone, "System & App Protection Override", formerly
 Accessibility, which OmniWM and FluidVoice need, and so on), sign-ins, Location
-Services, LeechBlock block lists, Zen pinned tabs, SSH keys, Docker's memory and
+Services, Zen pinned tabs, SSH keys, Docker's memory and
 disk limits, Control Center layout, Xcode, DaVinci Resolve. Also: "Allow
 notifications from iPhone" and its sounds (protected store), "Share iCloud
 Analytics" (stored in your Apple Account), the large clock's font and weight,

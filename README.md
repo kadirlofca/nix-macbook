@@ -137,6 +137,5 @@ sudo networksetup -setdnsservers Wi-Fi Empty
 
 ## Not managed
 
-Privacy permissions, account sign-ins (App Store, Zen, iCloud), LeechBlock block
-lists, Zen pinned tabs, SSH keys, Docker's resource limits,
+Privacy permissions, account sign-ins (App Store, Zen, iCloud), Zen pinned tabs, SSH keys, Docker's resource limits,
 the Control Center layout, Xcode, and DaVinci Resolve (no Homebrew cask).
