@@ -109,7 +109,8 @@ on/off switch; what keeps it on:
 
 - **Guardian** (every minute, and at once when network settings change): sets
   every network service's DNS back to `127.0.0.1`, restarts stopped or edited
-  blocker jobs, re-enables the firewall rule. Logged to
+  blocker jobs, re-enables the firewall rule. If the guardian itself is
+  stopped, the next update or restart starts it again. Logged to
   `/var/log/nix-macbook/dns-blocker-DATE.log`.
 - **Firewall (pf)**: DNS sent anywhere but this Mac (ports 53, 853, 8853) is
   dropped, except from the blocker itself, so apps can't ask another server.

@@ -134,14 +134,16 @@ let
     ${common}
     ${onlineCheck}
     # Jobs: reloaded if stopped, disabled, or their file edited or removed.
-    for job in ${lib.concatStringsSep " " daemons}; do
+    # Not itself: stopping its own job here would end this run before it could
+    # start it again. Every update starts it (activation below).
+    for job in ${lib.concatStringsSep " " (lib.remove "dns-guardian" daemons)}; do
       plist=/Library/LaunchDaemons/org.nixos.$job.plist
       ref=/run/current-system/Library/LaunchDaemons/org.nixos.$job.plist
       [ -f "$ref" ] || continue
       launchctl enable system/org.nixos.$job
       if ! cmp -s "$ref" "$plist"; then
         launchctl bootout system/org.nixos.$job 2>/dev/null
-        cp "$ref" "$plist"; chown root:wheel "$plist"; chmod 644 "$plist"
+        install -m 644 -o root -g wheel "$ref" "$plist"
         log "guardian: $job's job file was changed or removed; restored"
       fi
       if ! launchctl print system/org.nixos.$job >/dev/null 2>&1; then
@@ -289,6 +291,10 @@ in
       echo "$sum" > ${state}/settings.sum
     fi
     pfctl -a com.apple/250.dns-blocker -f ${etc}/pf.conf 2>&1 | grep -v '^No ALTQ\|ALTQ related\|^$' || true
+    # The guardian runs again even if it was stopped (it doesn't restart
+    # itself), then checks everything now.
+    launchctl enable system/org.nixos.dns-guardian
+    launchctl bootstrap system /Library/LaunchDaemons/org.nixos.dns-guardian.plist 2>/dev/null || true
     launchctl kickstart system/org.nixos.dns-guardian 2>/dev/null || true
   '';
 }
