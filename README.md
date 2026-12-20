@@ -23,9 +23,9 @@ first `darwin-rebuild switch`. Its closing message lists the few manual steps.
 1. **GitHub, daily at 13:00 New York time (14:00 in summer)** (`.github/workflows/update.yml`):
    updates every input to its newest version, builds the whole system on a Mac
    runner, and commits the new `flake.lock` only if the build succeeds.
-2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
-   It never resolves versions itself, so it only gets versions that built.
-   Changes that loosen website blocking wait 1 hour first (below).
+2. **The Mac, daily from 19:00** (or on wake): pulls the repo, builds it and
+   switches to it. It never resolves versions itself, so it only gets versions
+   that built. Changes that loosen website blocking wait 1 hour first (below).
 
 Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
@@ -45,6 +45,36 @@ To apply your own edits: commit them (pushing is optional; local commits are
 applied too), then run `update`.
 
 Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
+
+## Everything that runs on its own
+
+| What | When | Does | Log | Defined in |
+|---|---|---|---|---|
+| Input update (GitHub) | daily 13:00 New York (14:00 summer) | updates `flake.lock`, builds it, commits only if it built | GitHub Actions; failures emailed | `.github/workflows/update.yml` |
+| Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
+| Mac update (`auto-update`) | wakes hourly; a full run from 19:00 once the last success is 20 h old, any time once it is 24 h old, and hourly while a blocking change is held | pulls, builds, cool-down check, switches, keeps 3 generations; restarts the guardian if it was stopped | `update-DATE.log` (only full runs) | `updater.nix` |
+| Cleanup (`nix-gc`) | Sunday 03:00 (waits up to 1 h for an update) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `updater.nix` |
+| Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
+| Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, blocker jobs, firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
+| Block lists (`dns-blocker-lists`) | daily 12:00, at boot, at every update | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
+| mac-settings | at login, and when an update changes its values | display, keyboard backlight, Night Shift, charge limit, Finder favorite, resolution, Continuity Camera | `/tmp/mac-settings.log` | `darwin.nix`, `tools/mac-settings.m` |
+| OmniWM | at login; restarted if it crashes | window manager | | `darwin.nix` |
+| FluidVoice | at login (its own setting, set by the config) | dictation, no window | | `darwin.nix` |
+
+Missed times (Mac asleep) run on wake. Logs are in `/var/log/nix-macbook/`
+(except mac-settings), one file per job and day, kept 90 days. Each update
+also re-applies every setting, so changes made by hand in System Settings to
+something this config manages are undone by the next update.
+
+State the jobs keep, for troubleshooting:
+
+| File | Meaning |
+|---|---|
+| `/var/db/auto-update.last-success` | time of the last successful update |
+| `/var/db/nix-macbook-update.failed` | last update failed (red line in terminals) |
+| `/var/db/nix-macbook-update.held` | blocking change held, and until when (yellow line) |
+| `/var/db/dns-blocker/hold` | the held change and when it was first seen |
+| `/var/lib/dns-blocker/` | downloaded lists and the joined block list |
 
 ## Layout
 
@@ -87,8 +117,11 @@ It is meant to be hard to switch off on a whim:
   `/var/log/nix-macbook/dns-blocker-DATE.log`.
 - **Firewall (pf)**: DNS sent anywhere but this Mac (ports 53, 853, 8853) is
   dropped, except from the blocker itself, so apps can't ask another server.
-  Zen's own DNS over HTTPS is off and locked. Mullvad, if installed, is pointed
-  at the blocker.
+  Zen's own DNS over HTTPS is off and locked.
+- **Mullvad VPN** (installed by the config): its DNS is set to the blocker, so
+  blocking stays on while connected. Mullvad's own DNS content blocking is off
+  as a result; the blocker does that job. Don't change its DNS setting; the
+  guardian sets it back.
 - **Cool-down**: the update job applies anything that loosens blocking only
   after it has seen the same change for 1 hour: removing a list or domain,
   allowing a domain, shortening the cool-down, or changing `blocker/`,
@@ -108,8 +141,9 @@ sudo launchctl bootout system/org.nixos.dns-guardian
 sudo networksetup -setdnsservers Wi-Fi Empty
 ```
 
-(Applying with `sudo darwin-rebuild switch` directly skips the cool-down, so
-don't use it for everyday changes.)
+(Applying with `sudo darwin-rebuild switch` directly, or going back with
+`sudo darwin-rebuild --rollback`, skips the cool-down, so don't use them for
+everyday changes.)
 
 ## Not managed
 

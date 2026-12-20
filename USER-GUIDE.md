@@ -5,8 +5,9 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 ## Updates
 - GitHub updates `flake.lock` every day at 13:00 New York time (14:00 in
   summer), only if the new
-  versions build. At 19:00 (or on wake) the Mac pulls and applies it. `update`
-  does the Mac's part right now.
+  versions build. From 19:00 (or on wake) the Mac pulls and applies it. `update`
+  does the Mac's part right now. Everything scheduled: README.md, "Everything
+  that runs on its own".
 - If GitHub's update fails, you get an email and the Mac stays on the last good
   versions.
 - If it fails, an alert stays on screen and every new terminal shows a red line
@@ -34,7 +35,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 
 ## Undoing
 - `sudo darwin-rebuild --rollback` goes back one version. Only the last 3 are
-  kept, Homebrew apps are not rolled back, and the next update moves forward again.
+  kept, Homebrew apps are not rolled back, the next update moves forward again,
+  and it skips the website blocking cool-down.
 - Every version of `flake.lock` that ever ran is in git history.
 - `darwin-version` shows the commit the running system was built from.
 
@@ -44,6 +46,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - Git fetches GitHub over HTTPS and pushes over SSH.
 - Zen is set as the default browser once, on the first setup (macOS asks you to
   confirm). After that the config leaves your choice alone.
+- Mullvad VPN: its DNS is the website blocker, so blocked sites stay blocked
+  while connected. Its own ad/tracker blocking switches have no effect.
 - Ghostty opens `.command`/`.tool` scripts and executables, as Terminal did.
   Apps with their own "open terminal" setting must be pointed at it by hand.
 

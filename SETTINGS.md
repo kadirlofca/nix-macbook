@@ -25,7 +25,7 @@ kadir-macbook
 ├── Finder: view, extensions, sidebar, snap to grid, desktop icons .. darwin.nix
 ├── Default apps: Ghostty (scripts), Zen (web, set once) ............ darwin.nix
 ├── Apps
-│   ├── Homebrew casks (upgraded at every update) ................... darwin.nix
+│   ├── Homebrew casks (upgraded at every update), incl. Mullvad VPN . darwin.nix
 │   ├── OmniWM, started at login .................................... darwin.nix
 │   │   └── its settings ...................................... omniwm/*.luau
 │   ├── Zen: extensions and their settings, policies, prefs,
@@ -41,6 +41,7 @@ kadir-macbook
 
 On GitHub (.github/workflows): build.yml builds every push; update.yml
 updates flake.lock daily and commits it only if it builds.
+Schedules of every job: README.md, "Everything that runs on its own".
 ```
 
 Logs: `/var/log/nix-macbook/`, one file per job and day, kept 90 days
@@ -61,7 +62,7 @@ nothing fails loudly when it does.
   streaming on battery, Lock Screen password delay
 - Display brightness, keyboard backlight, Night Shift, charge limit, display
   resolution, Continuity Camera (mac-settings)
-- Website blocking: network DNS, pf firewall rule (guardian)
+- Website blocking: network DNS, pf firewall rule, Mullvad's DNS (guardian)
 
 ## Not set by this config
 

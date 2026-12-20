@@ -67,6 +67,11 @@ in
       "yubico-authenticator"
       "claude-code"
       "ghostty" # the default terminal, see postActivation
+      # VPN. Its DNS is pointed at the website blocker by the guardian
+      # (blocker/). An installer package: a first install needs your password,
+      # so a fresh Mac installs it from `update` in a terminal, not the 19:00 job.
+      # It updates itself.
+      "mullvad-vpn"
     ];
   };
 
