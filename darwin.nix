@@ -258,7 +258,14 @@ in
   environment.systemPackages = [
     nixMacbookUpdate
     nixMacbookGc
-    pkgs.omniwm
+    # OmniWM's commands (omniwmctl) only, not its app: an app here lands in
+    # /Applications/Nix Apps, and macOS's App Management protection then makes
+    # nix-darwin refuse every switch started by launchd (the 19:00 run). The
+    # app itself starts from its store path (launchd.user.agents.omniwm below).
+    (pkgs.runCommand "omniwm-commands" { } ''
+      mkdir -p $out/bin
+      ln -s ${pkgs.omniwm}/bin/* $out/bin/
+    '')
   ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
