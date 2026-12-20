@@ -702,7 +702,12 @@ in
   # Grant it once: Privacy & Security > App Management > + > /bin/bash
   # (FRESH-MAC.md). Its first lines run in bash 3.2, then it re-runs itself.
   launchd.daemons.auto-update = {
-    command = "/bin/bash /run/current-system/sw/bin/nix-macbook-update";
+    # ProgramArguments, not `command`: nix-darwin wraps a command in /bin/sh,
+    # and macOS would then check /bin/sh's permission instead.
+    serviceConfig.ProgramArguments = [
+      "/bin/bash"
+      "/run/current-system/sw/bin/nix-macbook-update"
+    ];
     serviceConfig = {
       StartCalendarInterval = [
         {
