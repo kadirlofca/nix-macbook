@@ -49,7 +49,10 @@ let
     nix store optimise
     /usr/bin/sudo -u ${user} -H /opt/homebrew/bin/brew cleanup --prune=all
     # Nix's download cache (flake inputs) is never pruned by Nix itself.
-    rm -rf /var/root/.cache/nix ${home}/.cache/nix
+    # Yours is deleted as you: as root, a link at ~/.cache could point the
+    # deletion anywhere.
+    rm -rf /var/root/.cache/nix
+    /usr/bin/sudo -u ${user} -H /bin/rm -rf ${home}/.cache/nix
     echo "=== cleanup done · $(free_gb) GB free ==="
   '';
 
@@ -71,10 +74,27 @@ let
     failed=/var/db/nix-macbook-update.failed
 
     # One run at a time (the daily job, `update`, and the weekly cleanup share it).
+    # The daily job gets 3 hours: a hung run would otherwise hold the lock, and
+    # stop every later run, until a restart. Not `update`: timeout would take
+    # the terminal away from the password prompts, and you can press Ctrl-C.
     if [ "$NIX_MACBOOK_LOCKED" != 1 ]; then
-      NIX_MACBOOK_LOCKED=1 /usr/bin/lockf -t 0 /var/run/nix-macbook.lock "$0" "$@"
+      limit=()
+      [ "$1" != "--now" ] && limit=(/usr/bin/timeout -k 5m 3h)
+      NIX_MACBOOK_LOCKED=1 /usr/bin/lockf -t 0 /var/run/nix-macbook.lock "''${limit[@]}" "$0" "$@"
       rc=$?
-      [ "$rc" = 75 ] && echo "another nix-macbook run is already in progress"
+      msg=
+      if [ "$rc" = 75 ]; then
+        msg="another nix-macbook run is already in progress, skipped"
+      elif [ -n "''${limit[*]}" ] && [ "$rc" != 0 ] && [ "$rc" != 1 ]; then
+        # The run itself exits 0 or 1; anything else (124, 137, or lockf's 70
+        # for a killed child) means timeout stopped it.
+        msg="FAILED: stopped after 3 hours (exit $rc)"
+        printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M')" "Update stopped after 3 hours." > "$failed"
+        chmod 644 "$failed"
+      fi
+      if [ -n "$msg" ]; then
+        echo "=== $(date '+%F %T') · $msg ===" | tee -a "/var/log/nix-macbook/update-$(date +%F).log"
+      fi
       exit $rc
     fi
 
@@ -150,6 +170,20 @@ let
         as_user git merge --ff-only '@{u}' || fail "Repo diverged from origin, update skipped."
       fi
     fi
+
+    # What gets built. `update` builds your working copy, unpushed commits
+    # included (you typed your password). The daily job builds only what is on
+    # GitHub, fetched by root itself, so nothing running as you can change what
+    # root applies; it skips while your copy has commits GitHub doesn't.
+    if [ "$trigger" = manual ]; then
+      flake=$repo
+    else
+      rev=$(nix flake metadata --refresh --json "git+${repoUrl}?ref=main" | ${pkgs.jq}/bin/jq -r .revision)
+      [ "''${#rev}" = 40 ] || fail "Fetching the repo from GitHub failed."
+      [ "$(as_user git rev-parse HEAD)" = "$rev" ] \
+        || fail "$repo is not at GitHub's main (unpushed commits or another branch); push, or run update."
+      flake="git+${repoUrl}?ref=main&rev=$rev"
+    fi
     # Commits applied: those since the commit the running system was built from.
     echo "Commits applied:"
     applied=$(sed -n 's/.*"configurationRevision": *"\([0-9a-f]*\)".*/\1/p' /run/current-system/darwin-version.json)
@@ -162,24 +196,31 @@ let
     # No `nix flake update` here: GitHub updates the committed flake.lock daily and
     # only after the new versions build (.github/workflows/update.yml), so this
     # applies a set that is known to build. The pull above brought it in.
+    nix build --no-link "$flake#darwinConfigurations.${host}.system" \
+      || fail "Update failed to build."
+
     brew_list() { as_user /opt/homebrew/bin/brew list --versions 2>/dev/null; }
-    brew_before=$(mktemp); brew_list > "$brew_before"
+    brew_before=$(brew_list)
     before=$(readlink /run/current-system)
-    if darwin-rebuild switch --flake "$repo#${host}"; then
+    if darwin-rebuild switch --flake "$flake#${host}"; then
       date +%s > "$stamp"
       # What changed. Nix packages: old → new version, size change.
       # Homebrew: - old, + new.
       echo "Nix packages changed:"
       nix store diff-closures "$before" /run/current-system | sed 's/^/  /' | grep . || echo "  none"
       echo "Homebrew changed:"
-      brew_list | diff -U0 "$brew_before" - | grep -E '^[+-][^+-]' | sed 's/^/  /' | grep . || echo "  none"
-      rm -f "$brew_before"
+      brew_list | diff -U0 <(printf '%s\n' "$brew_before") - | grep -E '^[+-][^+-]' | sed 's/^/  /' | grep . || echo "  none"
       # Keep only the newest 3 generations; the weekly job frees the space.
       ${nixMacbookGc}/bin/nix-macbook-gc --generations-only
       rm -f "$failed"
-      echo "=== update ok ==="
+      # Steps of the switch that only warn (postActivation) list themselves here.
+      if [ -s /var/db/nix-macbook.activation-warnings ]; then
+        echo "=== update ok, with warnings: $(paste -sd ';' /var/db/nix-macbook.activation-warnings) ==="
+      else
+        echo "=== update ok ==="
+      fi
     else
-      fail "Update failed to build or switch."
+      fail "Update failed to switch."
     fi
   '';
 
@@ -452,9 +493,18 @@ in
   # power sources, so this calls pmset directly at every switch.
   # mkAfter: runs after home-manager's activation (also in postActivation), so
   # Zen.app exists when the default browser is set below.
+  # Every step here only warns when it fails. The activation script stops at
+  # the first failing command (set -e), after Homebrew, launchd and home-manager
+  # have already been applied but before /run/current-system moves to the new
+  # system, so a failure here would only leave a half-finished switch.
+  # Warnings are listed at the end of the update's log line.
   system.activationScripts.postActivation.text = lib.mkAfter ''
-    /usr/bin/pmset -b sleep 1 displaysleep 2
-    /usr/bin/pmset -c sleep 1 displaysleep 10
+    warnings=/var/db/nix-macbook.activation-warnings
+    rm -f "$warnings"
+    warn() { echo "warning: $1" >&2; echo "$1" >> "$warnings"; }
+
+    /usr/bin/pmset -b sleep 1 displaysleep 2 || warn "battery sleep timers (pmset)"
+    /usr/bin/pmset -c sleep 1 displaysleep 10 || warn "power adapter sleep timers (pmset)"
 
     as_primary_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
 
@@ -473,7 +523,8 @@ in
     # DefaultShortcutsTable.xml, macOS 27.3). -dict-add leaves the others alone.
     hotkey_off() { # id char keycode modifiers
       as_primary_user defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$1" \
-        "{ enabled = 0; value = { parameters = ($2, $3, $4); type = standard; }; }"
+        "{ enabled = 0; value = { parameters = ($2, $3, $4); type = standard; }; }" \
+        || warn "keyboard shortcut $1 off"
     }
     hotkey_off 27 96 50 1048576            # ⌘` move focus to next window
     hotkey_off 36 65535 103 8388608        # F11 show desktop
@@ -510,7 +561,8 @@ in
         [ -n "$name" ] && menu_key "Hide $name"
       done
     done
-    as_primary_user defaults write -g NSUserKeyEquivalents -dict-add "''${menu_off[@]}"
+    as_primary_user defaults write -g NSUserKeyEquivalents -dict-add "''${menu_off[@]}" \
+      || warn "menu shortcuts off (NSUserKeyEquivalents)"
 
     # Finder: snap to grid on the desktop and in icon view. These sit in nested
     # dictionaries that `defaults write` can only replace whole, so edit a copy
@@ -538,31 +590,40 @@ in
       rm -f "$f"
     }
     # A failure here only warns: it must never stop the rest of the switch.
-    finder_grid || echo "warning: setting Finder's snap to grid failed"
+    finder_grid || warn "Finder snap to grid"
 
     # Analytics & Improvements: don't share Mac analytics with Apple or with
     # app developers. Mac-wide, so root writes it. Shell, not
     # CustomSystemPreferences: nix-darwin doesn't quote the domain, and this
     # path has a space ("Application Support"). Homebrew's own analytics switch
     # is per install; turn it off too (HOMEBREW_NO_ANALYTICS covers shells).
-    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false
-    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
+    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false \
+      || warn "Mac analytics off"
+    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false \
+      || warn "analytics for app developers off"
     as_primary_user /opt/homebrew/bin/brew analytics off || true
 
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.
     # Tested on macOS 26 (2026-12-18).
-    lock_uuid=$(dscl . -read /Users/${user} GeneratedUID | awk '{ print $2 }')
-    lock_dir="/Library/Caches/Desktop Pictures/$lock_uuid"
-    lock_src="/System/Library/Desktop Pictures/Solid Colors/Black.png"
-    if [ -n "$lock_uuid" ] && ! cmp -s "$lock_src" "$lock_dir/lockscreen.png"; then
-      mkdir -p "$lock_dir"
-      chown ${user}:_securityagent "$lock_dir"
-      chmod 750 "$lock_dir"
-      cp "$lock_src" "$lock_dir/lockscreen.png"
-      chown ${user}:_securityagent "$lock_dir/lockscreen.png"
-      chmod 644 "$lock_dir/lockscreen.png"
-    fi
+    # The per-user folder belongs to you (and the lock screen's group), so the
+    # picture is copied as you: root writing into a folder you own would follow
+    # a link placed there. The file takes the folder's group. Root only
+    # creates the folder, inside a parent root owns.
+    lock_picture() {
+      local uuid parent="/Library/Caches/Desktop Pictures" dir
+      local src="/System/Library/Desktop Pictures/Solid Colors/Black.png"
+      uuid=$(dscl . -read /Users/${user} GeneratedUID | awk '{ print $2 }') || return 1
+      [ -n "$uuid" ] || return 1
+      dir="$parent/$uuid"
+      sudo -u ${user} cmp -s "$src" "$dir/lockscreen.png" && return 0
+      mkdir -p "$parent" || return 1
+      [ ! -L "$parent" ] && [ -O "$parent" ] && [ ! -L "$dir" ] || return 1
+      mkdir -p "$dir" && chown ${user}:_securityagent "$dir" && chmod 750 "$dir" || return 1
+      sudo -u ${user} /bin/cp -f "$src" "$dir/lockscreen.png" \
+        && sudo -u ${user} /bin/chmod 644 "$dir/lockscreen.png"
+    }
+    lock_picture || warn "lock screen picture"
 
     # Lock Screen: require password 1 minute after the screen saver starts or the
     # display turns off. macOS 13+ ignores the old com.apple.screensaver keys;
@@ -582,8 +643,8 @@ in
     # Battery: don't dim the display on battery (no nix-darwin option). Video
     # streaming is in CustomSystemPreferences; the notification tells running
     # apps it changed.
-    /usr/bin/pmset -b lessbright 0
-    /usr/bin/notifyutil -p com.apple.coremedia.optimizeVideoStreamingOnBattery
+    /usr/bin/pmset -b lessbright 0 || warn "no dimming on battery (pmset)"
+    /usr/bin/notifyutil -p com.apple.coremedia.optimizeVideoStreamingOnBattery || true
 
     # Ghostty opens what Terminal opens by default: .command and .tool scripts
     # and executables. Not folders or .sh files (Ghostty can claim those too, but
@@ -591,7 +652,8 @@ in
     # Homebrew has installed Ghostty by now; register it so Launch Services
     # knows it before the first launch.
     if [ -d /Applications/Ghostty.app ]; then
-      as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Ghostty.app
+      as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Ghostty.app \
+        || warn "registering Ghostty"
       for type in .command .tool public.unix-executable; do
         as_primary_user ${pkgs.duti}/bin/duti -s com.mitchellh.ghostty "$type" all || true
       done
@@ -606,7 +668,8 @@ in
       if [ -d "$app" ]; then zen=$app; break; fi
     done
     if [ ! -e "$marker" ] && [ -n "$zen" ]; then
-      as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen"
+      as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen" \
+        || warn "registering Zen"
       # URL schemes take no role argument (with one, duti reads them as file types
       # and fails with error -50); file types need one.
       browser_ok=1
@@ -640,14 +703,17 @@ in
   };
 
   # Weekly cleanup, Sunday 03:00 (on wake if asleep). nix-darwin's nix.gc needs
-  # nix.enable, which is off for Determinate. Waits (up to 1 h) for a running update.
+  # nix.enable, which is off for Determinate. Waits (up to 1 h) for a running
+  # update and is stopped after 3 h; either is noted in launchd-errors.log.
   # The work is in nix-macbook-gc above: keep the newest 3 system and
   # home-manager generations, collect unreferenced store paths, hard-link
   # duplicates, clear Homebrew's cache. Project dev shells stay while their
   # project folder exists. Fixed path, like the updater, so the plist never changes.
   launchd.daemons.nix-gc = {
-    command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /run/current-system/sw/bin/nix-macbook-gc";
+    command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /usr/bin/timeout -v -k 5m 3h /run/current-system/sw/bin/nix-macbook-gc";
     serviceConfig = {
+      # lockf's and timeout's own messages; the cleanup itself logs to cleanup-DATE.log.
+      StandardErrorPath = "/var/log/nix-macbook/launchd-errors.log";
       StartCalendarInterval = [
         {
           Weekday = 0;

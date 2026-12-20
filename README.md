@@ -26,7 +26,7 @@ and other accounts, SSH key) are in the checklist.
 1. **GitHub, daily at 13:00 New York time (14:00 in summer)** (`.github/workflows/update.yml`):
    updates every input to its newest version, builds the whole system on a Mac
    runner, and commits the new `flake.lock` only if the build succeeds.
-2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
+2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to what is on GitHub's main (fetched by root itself).
    It never resolves versions itself, so it only gets versions that built.
 
 Every push is also built by `.github/workflows/build.yml`. Both run free on
@@ -43,8 +43,9 @@ to you, and the Mac stays on the last good versions.
 update   # run the Mac's update right now: sudo nix-macbook-update --now
 ```
 
-To apply your own edits: commit them (pushing is optional; local commits are
-applied too), then run `update`.
+To apply your own edits: commit them, then run `update` (it applies local
+commits too). The 19:00 run applies only what is on GitHub: while your copy has
+unpushed commits it skips with an alert; push them.
 
 Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 
@@ -54,8 +55,8 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 |---|---|---|---|---|
 | Input update (GitHub) | daily 13:00 New York (14:00 summer) | updates `flake.lock`, builds it, commits only if it built | GitHub Actions; failures emailed | `.github/workflows/update.yml` |
 | Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
-| Mac update (`auto-update`) | daily 19:00 (skipped if it succeeded in the last 20 h) | pulls, switches, keeps 3 generations | `update-DATE.log` | `darwin.nix` |
-| Cleanup (`nix-gc`) | Sunday 03:00 (waits up to 1 h for an update) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `darwin.nix` |
+| Mac update (`auto-update`) | daily 19:00 (skipped if it succeeded in the last 20 h) | pulls, switches to GitHub's main, keeps 3 generations; stopped after 3 h | `update-DATE.log` | `darwin.nix` |
+| Cleanup (`nix-gc`) | Sunday 03:00 (waits up to 1 h for an update; stopped after 3 h) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `darwin.nix` |
 | Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
 | Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, blocker jobs, firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
 | Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
@@ -76,6 +77,7 @@ State the jobs keep, for troubleshooting:
 |---|---|
 | `/var/db/auto-update.last-success` | time of the last successful update |
 | `/var/db/nix-macbook-update.failed` | last update failed (red line in terminals) |
+| `/var/db/nix-macbook.activation-warnings` | steps of the last switch that only warned (listed in the update's last log line) |
 | `/var/lib/dns-blocker/` | downloaded lists and the joined block list |
 
 ## Layout

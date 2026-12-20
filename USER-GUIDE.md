@@ -12,11 +12,12 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
   versions.
 - If the 19:00 update fails, an alert stays on screen; after any failed update every new terminal shows a red line
   until the next update succeeds.
+- A daily run that hangs is stopped after 3 hours and counts as failed.
 - What each update and cleanup did: `/var/log/nix-macbook/`, one log per job
   and day (`update-2026-12-20.log`, `cleanup-2026-12-20.log`). Runs at a glance:
   `grep -h === /var/log/nix-macbook/*.log`
 - Updates are skipped while the repo has uncommitted changes. Commit or stash.
-- Commits you have not pushed yet are applied too.
+- `update` applies commits you have not pushed yet; the 19:00 run doesn't, and alerts until they're pushed.
 
 ## Changing things
 - Edit the `.nix` files, commit, then run `update`. Or, without committing:
