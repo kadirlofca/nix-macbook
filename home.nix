@@ -255,6 +255,9 @@
         Work = { id = 2; icon = "briefcase"; color = "orange"; };
       };
 
+      # Only Personal and Work, in that order; spacesForce removes any others.
+      # Personal is first, so Zen opens in it when it has no last-used space.
+      spacesForce = true;
       spaces = {
         Personal = {
           position = 1000;
@@ -269,6 +272,28 @@
               algorithm = "floating";
               type = "explicit-lightness";
               lightness = 21;
+            }];
+            opacity = 0.35;
+            texture = 0.25;
+          };
+        };
+        # The id is the space Zen made first (once named "Space"), so it keeps
+        # its tabs.
+        Work = {
+          id = "00e3986d-badc-416e-bad6-f62a9dc625be";
+          position = 2000;
+          icon = "chrome://browser/skin/zen-icons/selectable/briefcase.svg";
+          container = 2;
+          theme = {
+            type = "gradient";
+            colors = [{
+              # Light gray-blue.
+              red = 128;
+              green = 144;
+              blue = 168;
+              algorithm = "floating";
+              type = "explicit-lightness";
+              lightness = 58;
             }];
             opacity = 0.35;
             texture = 0.25;
