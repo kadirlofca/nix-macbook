@@ -8,7 +8,9 @@ and nix-homebrew on Determinate Nix.
 
 ## Fresh Mac
 
-Create the account with the short name `kadirlofca` in Setup Assistant, then run:
+Follow [FRESH-MAC.md](FRESH-MAC.md), a checklist from Setup Assistant to
+signed-in accounts. In short: create the account with the short name
+`kadirlofca` in Setup Assistant, then run:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kadirlofca/nix-macbook/main/bootstrap.sh | bash
@@ -16,7 +18,8 @@ curl -fsSL https://raw.githubusercontent.com/kadirlofca/nix-macbook/main/bootstr
 
 It installs the Xcode command line tools and Determinate Nix, clones this repo
 to `~/Projects/nix-macbook` (the only location the updater uses), and runs the
-first `darwin-rebuild switch`. Its closing message lists the few manual steps.
+first `darwin-rebuild switch`. The manual steps after it (permissions, mail
+and other accounts, SSH key) are in the checklist.
 
 ## How updates work
 
@@ -83,6 +86,7 @@ State the jobs keep, for troubleshooting:
 | `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains |
 | `home.nix` | Git, zsh (suggestions, completion, highlighting), direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
+| `FRESH-MAC.md` | Checklist for a fresh Mac, including the manual steps |
 | `SETTINGS.md` | Map of what is managed where, and what to check after a macOS update |
 | `omniwm/settings.luau` | OmniWM window manager settings (edit here, not in OmniWM's Settings window) |
 | `glow/reading.json` | glow's reading style: colours and spacing for Markdown in the terminal |

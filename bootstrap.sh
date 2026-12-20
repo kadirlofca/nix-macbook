@@ -66,19 +66,7 @@ cat <<'EOF'
 Done. Log out and back in once: keyboard, trackpad and menu bar settings apply
 at login, and FluidVoice first starts then.
 
-Expect on first use:
-  - macOS asks whether to make Zen your default browser: choose Zen
-  - Docker Desktop asks you to accept its terms and for your password. Then set
-    its memory and disk limits: Docker Desktop > Settings > Resources
-  - The firewall asks whether to allow incoming connections, per app
-  - macOS lists the new background jobs under Login Items
-
-Still manual (see USER-GUIDE.md):
-  - Privacy permissions (e.g. FluidVoice: Microphone + Accessibility)
-  - Sign in to Zen, the App Store, iCloud and other accounts
-  - Re-enter LeechBlock NG's block lists
-  - SSH key for GitHub pushes; then turn on commit signing in home.nix
-  - Location Services on (and System Services > Setting time zone), so Night
-    Shift can follow sunset
-  - Xcode (App Store) and DaVinci Resolve (Blackmagic's site), if needed
+Next: the rest of FRESH-MAC.md in the repo (permissions, accounts, mail,
+SSH key, and the few settings the config can't make):
+  https://github.com/kadirlofca/nix-macbook/blob/main/FRESH-MAC.md
 EOF
