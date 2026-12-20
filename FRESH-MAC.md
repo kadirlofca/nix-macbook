@@ -22,7 +22,7 @@ Everything to do on a new Mac, in order. The config handles the rest
       applies the config. Stay at the Mac: it asks for your password and Touch ID.
 - [ ] When macOS says **"… would like to administer your computer"**, choose
       **Allow**. It's the website blocker's service account being created.
-- [ ] When the Mullvad VPN installer asks for your password, enter it
+- [ ] When Homebrew asks for your password (installer packages for Mullvad VPN and Microsoft Teams, and Docker's command-line links), enter it
 - [ ] When macOS asks whether to make **Zen** the default browser, choose Zen
 - [ ] **Log out and back in** (keyboard, trackpad and menu bar settings apply at
       login; FluidVoice starts then)
@@ -42,11 +42,9 @@ Everything to do on a new Mac, in order. The config handles the rest
 
 ## 4. Accounts
 
-- [ ] **Mail**: System Settings › Internet Accounts › Add Account
-  - [ ] Personal Outlook.com: **Microsoft Exchange**
-  - [ ] Finance Outlook.com: **Microsoft Exchange**
-  - [ ] Work (Microsoft 365): **Microsoft Exchange**
-  - [ ] Gmail: **Google**
+- [ ] **Mail**: System Settings › Internet Accounts › Add Account, once per
+      account: Outlook.com and Microsoft 365 as **Microsoft Exchange**, Gmail
+      as **Google**
 - [ ] **App Store**: sign in
 - [ ] **Zen**: sign in to sync if you use it; open the **iCloud Passwords**
       extension and pair it with Apple Passwords
@@ -82,7 +80,7 @@ Everything to do on a new Mac, in order. The config handles the rest
 
 - [ ] `dig +short youtube.com` answers "This query has been locally blocked";
       `dig +short github.com` gives an address
-- [ ] `darwin-version` shows the latest commit
+- [ ] `darwin-version --configuration-revision` shows the latest commit
 - [ ] Dock on the right, menu bar hides itself, OmniWM tiles new windows
 - [ ] Zen opens with uBlock Origin, AdBlocker for YouTube, Auto Tab
       Discard and iCloud Passwords installed

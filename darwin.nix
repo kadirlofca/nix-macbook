@@ -252,9 +252,9 @@ in
       "claude-code"
       "ghostty" # the default terminal, see postActivation
       # VPN. Its DNS is pointed at the website blocker by the guardian
-      # (blocker/). An installer package: a first install needs your password,
-      # so a fresh Mac installs it from `update` in a terminal, not the 19:00 job.
-      # It updates itself.
+      # (blocker/). An installer package, like microsoft-teams: a first install
+      # needs your password, so a fresh Mac installs both in bootstrap.sh's first
+      # switch (in a terminal), not the 19:00 job. Both update themselves.
       "mullvad-vpn"
     ];
   };
@@ -659,7 +659,7 @@ in
   };
 
   # Display, keyboard backlight, Night Shift and charge limit, at every login and
-  # whenever a switch changes these values. Display: no automatic brightness.
+  # whenever a switch changes this agent (its values, or the program's store path). Display: no automatic brightness.
   # Keyboard: adjusts in low light, brightness 1/16 (the lowest step of the
   # brightness keys above off), off after 5 s without input. Night Shift: sunset to sunrise (needs Location Services for
   # System Services > Setting time zone), colour temperature 50%. Charge limit
@@ -670,9 +670,9 @@ in
   # signed, notarized release, so its Accessibility and Input Monitoring grants
   # survive updates. Started here rather than by its own "Start at Login": that
   # would record the app's Nix store path, which changes with every update.
-  # Quitting it from its menu keeps it quit until the next login; a crash
-  # restarts it. Its settings stay in the app (Settings, or
-  # ~/.config/omniwm/settings.luau), not in this repo.
+  # Quitting it from its menu keeps it quit until the next login or the next
+  # switch that changes it; a crash
+  # restarts it. Its settings are in omniwm/ in this repo (home.nix).
   launchd.user.agents.omniwm = {
     command = "${pkgs.omniwm}/Applications/OmniWM.app/Contents/MacOS/OmniWM";
     serviceConfig = {
@@ -695,7 +695,7 @@ in
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
-    overwriteBackup = true; # a stale .backup must not abort every nightly switch
+    overwriteBackup = true; # a stale .backup must not abort every daily switch
     users.${user} = import ./home.nix;
   };
 }

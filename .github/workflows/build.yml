@@ -14,6 +14,10 @@ on:
 
 # A newer push to the same branch cancels an older build that is still queued
 # or running: only the newest commit matters, and macOS runners are scarce.
+# The token can only read; nothing here writes to the repo.
+permissions:
+  contents: read
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -22,8 +26,12 @@ jobs:
   build:
     runs-on: macos-latest # Apple Silicon
     steps:
-      - uses: actions/checkout@v5
-      - uses: DeterminateSystems/determinate-nix-action@v3
+      # Actions pinned to a full commit (tag in the comment); Dependabot
+      # (.github/dependabot.yml) proposes updates monthly.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
       # Formatting and lint first (seconds); see checks.lint in flake.nix.
       - run: nix build --print-build-logs .#checks.aarch64-darwin.lint
       - run: nix build --print-build-logs

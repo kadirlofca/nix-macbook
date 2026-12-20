@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # These repeat `repoUrl`, `host` and `user` in flake.nix (Nix is not installed yet
-# here). The repo location is fixed: the nightly updater only looks there.
+# here). The repo location is fixed: the daily updater only looks there.
 REPO_URL="https://github.com/kadirlofca/nix-macbook.git"
 REPO_DIR="$HOME/Projects/nix-macbook"
 HOST="kadir-macbook"

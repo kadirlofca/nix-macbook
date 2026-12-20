@@ -2,6 +2,10 @@
 # commit the new flake.lock to main only if it built. The Mac's 19:00 update then
 # pulls a set of versions that is known to build. If the build fails, nothing is
 # committed and the Mac stays on the last good set; GitHub emails the failure.
+#
+# Two jobs, because whatever lands on main is applied as root on the Mac:
+# `build` runs Nix (third-party code) with a read-only token; `push` can write
+# to the repo but runs nothing except git.
 name: Update
 
 on:
@@ -9,32 +13,55 @@ on:
     - cron: "0 18 * * *" # 13:00 New York (14:00 in summer), before the Mac's 19:00
   workflow_dispatch: # also creates the first flake.lock
 
+# Read-only unless a job asks for more (only `push` does).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: update
 
 jobs:
-  update:
+  build:
     runs-on: macos-latest # Apple Silicon
+    outputs:
+      lock: ${{ steps.lock.outputs.lock }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: DeterminateSystems/determinate-nix-action@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
       - name: Update all inputs
         run: nix flake update
       - name: Build the updated system
         run: nix build --print-build-logs
-      - name: Commit flake.lock
+      - name: Hand the new flake.lock to the push job
+        id: lock
         run: |
-          git add flake.lock
-          if git diff --cached --quiet; then
+          if [ -z "$(git status --porcelain flake.lock)" ]; then
             echo "Already up to date."
-            exit 0
+          else
+            echo "lock=$(base64 < flake.lock | tr -d '\n')" >> "$GITHUB_OUTPUT"
           fi
+
+  push:
+    needs: build
+    if: needs.build.outputs.lock != ''
+    runs-on: ubuntu-latest # only git runs here
+    permissions:
+      contents: write
+    steps:
+      # The same commit the build job checked out (github.sha).
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Commit flake.lock and push
+        env:
+          LOCK: ${{ needs.build.outputs.lock }}
+        run: |
+          printf '%s' "$LOCK" | base64 -d > flake.lock
+          git add flake.lock
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "flake.lock: update inputs"
-          # main may have moved during the build; replay the lock bump on top.
-          git pull --rebase --quiet
-          git push
+          # Push exactly the tree that was built. If main moved during the
+          # build, this is not a fast-forward: the push is refused, the run
+          # fails, and tomorrow's run builds the new main.
+          git push origin HEAD:main

@@ -37,7 +37,7 @@ kadir-macbook
 └── Background jobs
     ├── Update (daily 19:00) and cleanup (Sunday 03:00) ............. darwin.nix
     ├── Blocker, its guardian and daily lists ......................... blocker/
-    └── mac-settings and OmniWM at login ............................ darwin.nix
+    └── mac-settings and OmniWM at login and when an update changes them  darwin.nix
 
 On GitHub (.github/workflows): build.yml builds every push; update.yml
 updates flake.lock daily and commits it only if it builds.

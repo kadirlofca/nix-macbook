@@ -1,0 +1,11 @@
+version: 2
+# Proposes updates to the pinned GitHub Actions (see the workflows) monthly, as
+# one pull request. Nothing merges by itself.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

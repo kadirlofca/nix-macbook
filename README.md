@@ -32,7 +32,7 @@ and other accounts, SSH key) are in the checklist.
 Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
 
-A failed Mac update shows an alert and a red line in every new terminal until the
+A failed Mac update shows an alert (the 19:00 run; `update` prints it) and a red line in every new terminal until the
 next success. Every update (daily, manual, skipped or failed) and cleanup is
 logged in `/var/log/nix-macbook/`, one file per job and day, e.g.
 `update-2026-12-20.log`: commits applied, Nix package and Homebrew changes,
@@ -58,15 +58,17 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | Cleanup (`nix-gc`) | Sunday 03:00 (waits up to 1 h for an update) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `darwin.nix` |
 | Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
 | Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, blocker jobs, firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
-| Block lists (`dns-blocker-lists`) | daily 12:00, at boot, at every update | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
-| mac-settings | at login, and when an update changes its values | display, keyboard backlight, Night Shift, charge limit, Finder favorite, resolution, Continuity Camera | `/tmp/mac-settings.log` | `darwin.nix`, `tools/mac-settings.m` |
-| OmniWM | at login; restarted if it crashes | window manager | | `darwin.nix` |
+| Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
+| mac-settings | at login, and when an update changes it (its values, its code, or the compiler it is built with) | display, keyboard backlight, Night Shift, charge limit, Finder favorite, resolution, Continuity Camera | `/tmp/mac-settings.log` | `darwin.nix`, `tools/mac-settings.m` |
+| OmniWM | at login, and restarted by an update that changes it (even if you had quit it); restarted if it crashes | window manager | | `darwin.nix` |
 | FluidVoice | at login (its own setting, set by the config) | dictation, no window | | `darwin.nix` |
 
 Missed times (Mac asleep) run on wake. Logs are in `/var/log/nix-macbook/`
 (except mac-settings), one file per job and day, kept 90 days. Each update
 also re-applies every setting, so changes made by hand in System Settings to
-something this config manages are undone by the next update.
+something this config manages are undone by the next update. mac-settings'
+values are the exception: they come back at the next login, or at an update
+that changes mac-settings.
 
 State the jobs keep, for troubleshooting:
 
@@ -84,7 +86,7 @@ State the jobs keep, for troubleshooting:
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
 | `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
 | `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains |
-| `home.nix` | Git, zsh (suggestions, completion, highlighting), direnv, wallpaper, Zen browser |
+| `home.nix` | Git, gh, zsh (suggestions, completion, highlighting), direnv, Ghostty, glow, OmniWM settings, wallpaper, Zen browser, per-Mac menu bar items |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `FRESH-MAC.md` | Checklist for a fresh Mac, including the manual steps |
 | `SETTINGS.md` | Map of what is managed where, and what to check after a macOS update |
@@ -129,12 +131,17 @@ on/off switch; what keeps it on:
 while the internet doesn't, and lasts until you're online or 5 minutes.
 
 **Break glass** (the blocker itself is broken and you're offline): stop the
-guardian and use the network's DNS until the next update or restart:
+guardian, remove the firewall rule and use the network's DNS until the next
+update or restart (both put everything back):
 
 ```sh
 sudo launchctl bootout system/org.nixos.dns-guardian
-sudo networksetup -setdnsservers Wi-Fi Empty
+sudo pfctl -a com.apple/250.dns-blocker -F rules
+sudo networksetup -setdnsservers Wi-Fi Empty   # and any other service in use
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 ```
+
+With Mullvad connected, also `mullvad dns set default`.
 
 ## Not managed
 

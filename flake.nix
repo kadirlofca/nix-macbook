@@ -89,7 +89,7 @@
         modules = [
           ./darwin.nix
           ./blocker # website blocking for the whole Mac
-          # Records the commit each system was built from (darwin-version shows it).
+          # Records the commit each system was built from (darwin-version --configuration-revision shows it).
           { system.configurationRevision = self.rev or self.dirtyRev or null; }
           home-manager.darwinModules.home-manager
           { home-manager.sharedModules = [ zen-browser.homeModules.beta ]; }

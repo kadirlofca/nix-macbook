@@ -159,7 +159,7 @@
   # Values were read from the profile on the old Mac on 2026-11-27. Pinned tabs
   # are deliberately not declared: they hold personal URLs and session tokens.
   # Option names are checked by the build. Close Zen before a switch, or the
-  # module skips containers and spaces.
+  # module skips spaces (containers.json is written either way).
   programs.zen-browser = {
     enable = true;
     darwin.packageMode = "signed"; # keeps Apple code signature intact
@@ -343,7 +343,7 @@
   # Settings macOS keeps per Mac (the ByHost files). nix-darwin's controlcenter
   # options write these under the wrong file name, so they live here.
   # Menu bar items take effect at the next login (no ControlCenter restart, so
-  # the nightly update doesn't flicker the menu bar).
+  # the 19:00 update doesn't flicker the menu bar).
   targets.darwin.currentHostDefaults = {
     "com.apple.controlcenter" = {
       # 2 = show when active, 8 = don't show; this Mac's values.

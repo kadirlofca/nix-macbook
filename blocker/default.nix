@@ -15,6 +15,7 @@
 #   ask another DNS server directly.
 # Changing it is a normal config change: edit these files, commit, `update`.
 {
+  config,
   lib,
   pkgs,
   user,
@@ -27,7 +28,9 @@ let
   log = "/var/log/nix-macbook/dns-blocker-$(date +%F).log";
   resolverLog = "/var/log/nix-macbook/dnscrypt-proxy.log";
   dnscrypt = pkgs.dnscrypt-proxy;
-  uid = 535; # nix-darwin's id for _dnscrypt-proxy (modules/misc/ids.nix)
+  # nix-darwin's ids for _dnscrypt-proxy (modules/misc/ids.nix).
+  uid = config.ids.uids._dnscrypt-proxy;
+  gid = config.ids.gids._dnscrypt-proxy;
 
   # The blocker's jobs, which the guardian keeps running.
   daemons = [
@@ -151,10 +154,17 @@ let
     # Jobs: reloaded if stopped, disabled, or their file edited or removed.
     # Not itself: stopping its own job here would end this run before it could
     # start it again. Every update starts it (activation below).
-    for job in ${lib.concatStringsSep " " (lib.remove "dns-guardian" daemons)}; do
+    # Each job is compared with this generation's own job file, not
+    # /run/current-system: an update runs the new guardian before it points
+    # /run/current-system at the new generation.
+    for entry in ${
+      lib.concatMapStringsSep " " (
+        job: "${job}=${config.environment.launchDaemons."org.nixos.${job}.plist".source}"
+      ) (lib.remove "dns-guardian" daemons)
+    }; do
+      job=''${entry%%=*}
+      ref=''${entry#*=}
       plist=/Library/LaunchDaemons/org.nixos.$job.plist
-      ref=/run/current-system/Library/LaunchDaemons/org.nixos.$job.plist
-      [ -f "$ref" ] || continue
       launchctl enable system/org.nixos.$job
       if ! cmp -s "$ref" "$plist"; then
         launchctl bootout system/org.nixos.$job 2>/dev/null
@@ -230,14 +240,14 @@ let
 in
 {
   users.users._dnscrypt-proxy = {
-    inherit uid;
-    gid = uid;
+    inherit uid gid;
     home = "/var/lib/dnscrypt-proxy";
+    createHome = true;
     shell = "/usr/bin/false";
     description = "dnscrypt-proxy (website blocking)";
   };
   users.groups._dnscrypt-proxy = {
-    gid = uid;
+    inherit gid;
     description = "dnscrypt-proxy";
   };
   users.knownUsers = [ "_dnscrypt-proxy" ];
