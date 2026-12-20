@@ -59,6 +59,11 @@ let
   nixMacbookUpdate = pkgs.writeShellScriptBin "nix-macbook-update" ''
     export PATH=/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin
     export HOME=/var/root # sudo keeps the user's HOME; Nix warns about it
+    # Nix (libgit2) reads a repo root doesn't own only when SUDO_UID names the
+    # owner. sudo sets it; launchd (the 19:00 run) doesn't, and without it
+    # every unattended build failed with "repository ... is not owned by
+    # current user".
+    export SUDO_UID=$(id -u ${user})
     user=${user}
     repo=${repo}
     stamp=/var/db/auto-update.last-success
