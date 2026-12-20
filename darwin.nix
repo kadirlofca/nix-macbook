@@ -696,8 +696,13 @@ in
   # above (network wait, repo checks, disk check, pull, switch, failure
   # alert plus a line in new terminals). The job's definition is fixed on
   # purpose. No RunAtLoad: a switch that reloaded it would start a second switch.
+  # Started through macOS's own /bin/bash: a switch replaces apps (Zen), which
+  # macOS allows only to a program with App Management permission, and this
+  # bash keeps one path for that grant (Nix's bash moves with every update).
+  # Grant it once: Privacy & Security > App Management > + > /bin/bash
+  # (FRESH-MAC.md). Its first lines run in bash 3.2, then it re-runs itself.
   launchd.daemons.auto-update = {
-    command = "/run/current-system/sw/bin/nix-macbook-update";
+    command = "/bin/bash /run/current-system/sw/bin/nix-macbook-update";
     serviceConfig = {
       StartCalendarInterval = [
         {

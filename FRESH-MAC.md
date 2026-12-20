@@ -32,6 +32,9 @@ Everything to do on a new Mac, in order. The config handles the rest
 
 ## 3. Permissions (System Settings › Privacy & Security)
 
+- [ ] **App Management**: add **Ghostty** and **/bin/bash** (+, then ⇧⌘G and
+      type `/bin/bash`). Updates replace Zen's app, which macOS allows only
+      to programs listed here: Ghostty for `update`, /bin/bash for the 19:00 run
 - [ ] **OmniWM**: "System & App Protection Override" (formerly Accessibility)
       and Input Monitoring
 - [ ] **FluidVoice**: Microphone and "System & App Protection Override"
