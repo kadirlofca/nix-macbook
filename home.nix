@@ -54,10 +54,6 @@
         print -P "%F{red}nix-macbook: last update failed:%f $(< /var/db/nix-macbook-update.failed)"
         print "  Logs: /var/log/nix-macbook/   Retry: update"
       fi
-      # And while a change that loosens website blocking waits out its cool-down.
-      if [[ -r /var/db/nix-macbook-update.held ]]; then
-        print -P "%F{yellow}nix-macbook: update held until%f $(< /var/db/nix-macbook-update.held)"
-      fi
     '';
   };
 

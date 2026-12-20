@@ -1,6 +1,5 @@
 # Blocked on top of the lists. Each domain also blocks its subdomains.
-# Adding a line applies at the next update; removing one waits out the
-# cool-down.
+# Changes apply at the next `update`.
 
 # YouTube
 youtube.com

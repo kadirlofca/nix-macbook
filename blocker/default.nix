@@ -5,7 +5,6 @@
 #   blocklists.txt       lists downloaded daily (HaGeZi)
 #   blocked-domains.txt  your own additions (YouTube, Discord, Twitch, Kick)
 #   allowed-domains.txt  never blocked (Mullvad)
-#   cooldown-hours       how long a change that loosens the blocking waits
 #
 # Made hard to switch off on a whim (README.md, "Website blocking"):
 # - dns-guardian, every minute and whenever network settings change, sets
@@ -14,8 +13,7 @@
 # - The firewall (pf) drops plain DNS, DNS over TLS and DNSCrypt sent anywhere
 #   but this Mac, except by dnscrypt-proxy itself (and root), so apps can't
 #   ask another DNS server directly.
-# - Changes that loosen any of this wait out the cool-down before the updater
-#   applies them (updater.nix); tightening applies at the next update.
+# Changing it is a normal config change: edit these files, commit, `update`.
 { lib, pkgs, user, ... }:
 let
   etc = "/etc/dns-blocker";
@@ -26,8 +24,7 @@ let
   dnscrypt = pkgs.dnscrypt-proxy;
   uid = 535; # nix-darwin's id for _dnscrypt-proxy (modules/misc/ids.nix)
 
-  # The jobs whose definitions the cool-down guards (updater.nix compares them,
-  # store paths aside, between the running and the new system).
+  # The blocker's jobs, which the guardian keeps running.
   daemons = [ "dnscrypt-proxy" "dns-guardian" "dns-blocker-lists" ];
 
   settings = {
@@ -233,19 +230,9 @@ in
     "dns-blocker/blocklists.txt".source = ./blocklists.txt;
     "dns-blocker/blocked-domains.txt".source = ./blocked-domains.txt;
     "dns-blocker/allowed-domains.txt".source = ./allowed-domains.txt;
-    "dns-blocker/cooldown-hours".source = ./cooldown-hours;
     "dns-blocker/dnscrypt-proxy.toml".source = (pkgs.formats.toml { }).generate "dnscrypt-proxy.toml" settings;
     "dns-blocker/pf.conf".text = pfRules;
     "dns-blocker/captive-portals.txt".text = captivePortals;
-    "dns-blocker/daemons".text = lib.concatLines daemons;
-    # Changes to this file or the updater count as loosening. (Dropping the
-    # blocker from flake.nix shows up as "website blocking removed".)
-    "dns-blocker/code-hash".text = builtins.hashString "sha256"
-      (lib.concatMapStrings builtins.readFile [ ./default.nix ../updater.nix ]);
-    # The running blocker's code, so the updater can apply everything else
-    # while a loosening change waits (updater.nix, without_loosening).
-    "dns-blocker/src/default.nix".source = ./default.nix;
-    "dns-blocker/src/updater.nix".source = ../updater.nix;
   };
 
   launchd.daemons.dnscrypt-proxy = {

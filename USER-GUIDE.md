@@ -5,7 +5,7 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 ## Updates
 - GitHub updates `flake.lock` every day at 13:00 New York time (14:00 in
   summer), only if the new
-  versions build. From 19:00 (or on wake) the Mac pulls and applies it. `update`
+  versions build. At 19:00 (or on wake) the Mac pulls and applies it. `update`
   does the Mac's part right now. Everything scheduled: README.md, "Everything
   that runs on its own".
 - If GitHub's update fails, you get an email and the Mac stays on the last good
@@ -17,16 +17,12 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
   `grep -h === /var/log/nix-macbook/*.log`
 - Updates are skipped while the repo has uncommitted changes. Commit or stash.
 - Commits you have not pushed yet are applied too.
-- A change that loosens website blocking (README.md, "Website blocking") waits
-  1 hour; the rest of the update applies at once. New terminals show a yellow
-  line until when.
 
 ## Changing things
-- Edit the `.nix` files, commit, then run `update`. (`sudo darwin-rebuild switch
-  --flake ~/Projects/nix-macbook#kadir-macbook` applies uncommitted edits, but
-  skips the website blocking cool-down.)
+- Edit the `.nix` files, commit, then run `update`. Or, without committing:
+  `sudo darwin-rebuild switch --flake ~/Projects/nix-macbook#kadir-macbook`
 - New files are invisible to Nix until you `git add` them.
-- Blocked sites: `blocker/blocked-domains.txt`. Unblocking waits 1 hour.
+- Blocked sites: `blocker/blocked-domains.txt`; allowed: `blocker/allowed-domains.txt`.
 - A Wi-Fi login page that won't load: `sudo dns-portal`.
 - Don't edit `flake.lock` by hand; GitHub keeps it current.
 - Apps: add the cask to `homebrew.casks` in `darwin.nix`. Anything installed
@@ -36,8 +32,7 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 
 ## Undoing
 - `sudo darwin-rebuild --rollback` goes back one version. Only the last 3 are
-  kept, Homebrew apps are not rolled back, the next update moves forward again,
-  and it skips the website blocking cool-down.
+  kept, Homebrew apps are not rolled back, and the next update moves forward again.
 - Every version of `flake.lock` that ever ran is in git history.
 - `darwin-version` shows the commit the running system was built from.
 

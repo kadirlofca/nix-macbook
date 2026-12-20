@@ -34,8 +34,7 @@ kadir-macbook
 │   └── Desktop picture ............................................... home.nix
 ├── Website blocking for the whole Mac ................................ blocker/
 └── Background jobs
-    ├── Update (daily from 19:00; hourly while a change is held)
-    │   and weekly cleanup (Sunday 03:00) ........................ updater.nix
+    ├── Update (daily 19:00) and cleanup (Sunday 03:00) ............. darwin.nix
     ├── Blocker, its guardian and daily lists ......................... blocker/
     └── mac-settings and OmniWM at login ............................ darwin.nix
 

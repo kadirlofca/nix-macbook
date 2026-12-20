@@ -23,9 +23,8 @@ first `darwin-rebuild switch`. Its closing message lists the few manual steps.
 1. **GitHub, daily at 13:00 New York time (14:00 in summer)** (`.github/workflows/update.yml`):
    updates every input to its newest version, builds the whole system on a Mac
    runner, and commits the new `flake.lock` only if the build succeeds.
-2. **The Mac, daily from 19:00** (or on wake): pulls the repo, builds it and
-   switches to it. It never resolves versions itself, so it only gets versions
-   that built. Changes that loosen website blocking wait 1 hour first (below).
+2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
+   It never resolves versions itself, so it only gets versions that built.
 
 Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
@@ -52,8 +51,8 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 |---|---|---|---|---|
 | Input update (GitHub) | daily 13:00 New York (14:00 summer) | updates `flake.lock`, builds it, commits only if it built | GitHub Actions; failures emailed | `.github/workflows/update.yml` |
 | Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
-| Mac update (`auto-update`) | wakes hourly; a full run from 19:00 once the last success is 20 h old, any time once it is 24 h old, and hourly while a blocking change is held | pulls, builds, cool-down check, switches, keeps 3 generations; restarts the guardian if it was stopped | `update-DATE.log` (only full runs) | `updater.nix` |
-| Cleanup (`nix-gc`) | Sunday 03:00 (waits up to 1 h for an update) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `updater.nix` |
+| Mac update (`auto-update`) | daily 19:00 (skipped if it succeeded in the last 20 h) | pulls, switches, keeps 3 generations | `update-DATE.log` | `darwin.nix` |
+| Cleanup (`nix-gc`) | Sunday 03:00 (waits up to 1 h for an update) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `darwin.nix` |
 | Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
 | Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, blocker jobs, firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
 | Block lists (`dns-blocker-lists`) | daily 12:00, at boot, at every update | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
@@ -72,8 +71,6 @@ State the jobs keep, for troubleshooting:
 |---|---|
 | `/var/db/auto-update.last-success` | time of the last successful update |
 | `/var/db/nix-macbook-update.failed` | last update failed (red line in terminals) |
-| `/var/db/nix-macbook-update.held` | blocking change held, and until when (yellow line) |
-| `/var/db/dns-blocker/hold` | the held change and when it was first seen |
 | `/var/lib/dns-blocker/` | downloaded lists and the joined block list |
 
 ## Layout
@@ -82,9 +79,8 @@ State the jobs keep, for troubleshooting:
 |---|---|
 | `flake.nix` | Inputs, the shared `user`/`host`/`repoUrl` values, host definition, Homebrew taps |
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
-| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty) |
-| `updater.nix` | The Mac's update job (with the blocking cool-down) and the weekly cleanup |
-| `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains, cool-down |
+| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), update and cleanup jobs |
+| `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains |
 | `home.nix` | Git, zsh (suggestions, completion, highlighting), direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `SETTINGS.md` | Map of what is managed where, and what to check after a macOS update |
@@ -107,9 +103,9 @@ that keep no logs. The lists download daily at 12:00 (HaGeZi, ~740,000 domains).
 | `blocker/blocklists.txt` | Downloaded lists |
 | `blocker/blocked-domains.txt` | Your own blocked domains (each covers its subdomains) |
 | `blocker/allowed-domains.txt` | Never blocked |
-| `blocker/cooldown-hours` | 1 (hours) |
 
-It is meant to be hard to switch off on a whim:
+Change them like any other setting: edit, commit, `update`. There is no
+on/off switch; what keeps it on:
 
 - **Guardian** (every minute, and at once when network settings change): sets
   every network service's DNS back to `127.0.0.1`, restarts stopped or edited
@@ -122,16 +118,6 @@ It is meant to be hard to switch off on a whim:
   blocking stays on while connected. Mullvad's own DNS content blocking is off
   as a result; the blocker does that job. Don't change its DNS setting; the
   guardian sets it back.
-- **Cool-down**: the update job applies anything that loosens blocking only
-  after it has seen the same change for 1 hour: removing a list or domain,
-  allowing a domain, shortening the cool-down, or changing `blocker/default.nix`,
-  `updater.nix` or the blocker's jobs (also from `darwin.nix`). Only the
-  loosening waits: everything else in the update, and any tightening in the
-  same edit (added lists or domains), applies at once, built against the
-  blocker that is running. New terminals show a yellow line until when. While a
-  change is held, the job checks hourly, so it applies within the hour after
-  the cool-down. Exception: a blocker override made outside `blocker/` (e.g. in
-  `darwin.nix`) can't be separated, so the whole update waits with it.
 
 **Hotel or café Wi-Fi with a login page**: `sudo dns-portal`. It only works
 while the internet doesn't, and lasts until you're online or 5 minutes.
@@ -143,10 +129,6 @@ guardian and use the network's DNS until the next update or restart:
 sudo launchctl bootout system/org.nixos.dns-guardian
 sudo networksetup -setdnsservers Wi-Fi Empty
 ```
-
-(Applying with `sudo darwin-rebuild switch` directly, or going back with
-`sudo darwin-rebuild --rollback`, skips the cool-down, so don't use them for
-everyday changes.)
 
 ## Not managed
 

@@ -1,5 +1,4 @@
-# Never blocked, even when a list has them. Adding a line waits out the
-# cool-down; removing one applies at the next update.
+# Never blocked, even when a list has them. Changes apply at the next `update`.
 
 # Mullvad VPN (the bypass list blocks VPN providers). Its DNS is pointed at
 # this blocker, so it stays blocked while connected.
