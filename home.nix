@@ -315,10 +315,7 @@
             texture = 0.25;
           };
         };
-        # The id is the space Zen made first (once named "Space"), so it keeps
-        # its tabs.
         Work = {
-          id = "00e3986d-badc-416e-bad6-f62a9dc625be";
           position = 2000;
           icon = "chrome://browser/skin/zen-icons/selectable/briefcase.svg";
           container = 2;

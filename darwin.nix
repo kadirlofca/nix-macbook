@@ -432,12 +432,6 @@ in
         ConfigDataInstall = true;
       };
       "/Library/Preferences/com.apple.commerce".AutoUpdate = true;
-      # Analytics & Improvements: don't share Mac analytics with Apple or with
-      # app developers.
-      "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory" = {
-        AutoSubmit = false;
-        ThirdPartyDataSubmit = false;
-      };
       # Battery > Options: optimize video streaming on battery (Mac-wide).
       "/Library/Preferences/.GlobalPreferences"."com.apple.coremedia.optimizeVideoStreamingOnBattery" =
         true;
@@ -541,8 +535,13 @@ in
     # A failure here only warns: it must never stop the rest of the switch.
     finder_grid || echo "warning: setting Finder's snap to grid failed"
 
-    # Homebrew's own analytics switch is per install; turn it off (Mac
-    # analytics are in CustomSystemPreferences; HOMEBREW_NO_ANALYTICS covers shells).
+    # Analytics & Improvements: don't share Mac analytics with Apple or with
+    # app developers. Mac-wide, so root writes it. Shell, not
+    # CustomSystemPreferences: nix-darwin doesn't quote the domain, and this
+    # path has a space ("Application Support"). Homebrew's own analytics switch
+    # is per install; turn it off too (HOMEBREW_NO_ANALYTICS covers shells).
+    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false
+    defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
     as_primary_user /opt/homebrew/bin/brew analytics off || true
 
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
