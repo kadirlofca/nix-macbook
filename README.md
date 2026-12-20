@@ -25,7 +25,7 @@ first `darwin-rebuild switch`. Its closing message lists the few manual steps.
    runner, and commits the new `flake.lock` only if the build succeeds.
 2. **The Mac, daily at 19:00** (or on wake): pulls the repo and switches to it.
    It never resolves versions itself, so it only gets versions that built.
-   Changes that loosen website blocking wait 24 hours first (below).
+   Changes that loosen website blocking wait 1 hour first (below).
 
 Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
@@ -57,7 +57,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains, cool-down |
 | `home.nix` | Git, zsh (suggestions, completion, highlighting), direnv, wallpaper, Zen browser |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
-| `SETTINGS.md` | Every setting this config applies, as a tree |
+| `SETTINGS.md` | Map of what is managed where, and what to check after a macOS update |
 | `omniwm/settings.luau` | OmniWM window manager settings (edit here, not in OmniWM's Settings window) |
 | `glow/reading.json` | glow's reading style: colours and spacing for Markdown in the terminal |
 | `tools/mac-settings.m` | Auto-brightness, keyboard backlight, Night Shift, charge limit and the Finder sidebar favorite (settings with no preferences file) |
@@ -77,25 +77,25 @@ that keep no logs. The lists download daily at 12:00 (HaGeZi, ~740,000 domains).
 | `blocker/blocklists.txt` | Downloaded lists |
 | `blocker/blocked-domains.txt` | Your own blocked domains (each covers its subdomains) |
 | `blocker/allowed-domains.txt` | Never blocked |
-| `blocker/cooldown-hours` | 24 |
+| `blocker/cooldown-hours` | 1 (hours) |
 
 It is meant to be hard to switch off on a whim:
 
 - **Guardian** (every minute, and at once when network settings change): sets
   every network service's DNS back to `127.0.0.1`, restarts stopped or edited
   blocker jobs, re-enables the firewall rule. Logged to
-  `/var/log/nix-macbook/dns-blocker.log`.
+  `/var/log/nix-macbook/dns-blocker-DATE.log`.
 - **Firewall (pf)**: DNS sent anywhere but this Mac (ports 53, 853, 8853) is
   dropped, except from the blocker itself, so apps can't ask another server.
   Zen's own DNS over HTTPS is off and locked. Mullvad, if installed, is pointed
   at the blocker.
 - **Cool-down**: the update job applies anything that loosens blocking only
-  after it has seen the same change for 24 hours: removing a list or domain,
+  after it has seen the same change for 1 hour: removing a list or domain,
   allowing a domain, shortening the cool-down, or changing `blocker/`,
   `updater.nix`, `flake.nix` or the blocker's jobs (also from `darwin.nix`).
   The whole update waits with it; new terminals show a yellow line until when.
   Adding lists or domains applies at the next update. While a change is held,
-  the job checks hourly, so it applies within the hour after the 24 h.
+  the job checks hourly, so it applies within the hour after the cool-down.
 
 **Hotel or café Wi-Fi with a login page**: `sudo dns-portal`. It only works
 while the internet doesn't, and lasts until you're online or 5 minutes.

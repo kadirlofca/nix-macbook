@@ -20,7 +20,9 @@
 let
   etc = "/etc/dns-blocker";
   state = "/var/lib/dns-blocker";
-  log = "/var/log/nix-macbook/dns-blocker.log";
+  # One file per day, like the other jobs' logs (deleted after 90 days).
+  log = "/var/log/nix-macbook/dns-blocker-$(date +%F).log";
+  resolverLog = "/var/log/nix-macbook/dnscrypt-proxy.log";
   dnscrypt = pkgs.dnscrypt-proxy;
   uid = 535; # nix-darwin's id for _dnscrypt-proxy (modules/misc/ids.nix)
 
@@ -88,6 +90,11 @@ let
     log() { echo "$(date '+%F %T') $*" >> ${log}; }
     services() { networksetup -listallnetworkservices | tail -n +2 | sed 's/^\*//'; }
     flush_dns() { dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true; }
+    # dnscrypt-proxy's own log (mostly server checks at start): emptied past
+    # 1 MB, at its start and by the daily list job.
+    trim_log() {
+      [ "$(stat -f %z ${resolverLog} 2>/dev/null || echo 0)" -lt 1000000 ] || : > ${resolverLog}
+    }
   '';
 
   # Downloads the lists (unless --combine), then joins them with your own list
@@ -111,6 +118,7 @@ let
         fi
       done
     fi
+    trim_log
     out=$(mktemp ${state}/blocked.XXXXXX)
     {
       for url in $(urls); do
@@ -237,18 +245,17 @@ in
 
   launchd.daemons.dnscrypt-proxy = {
     script = ''
+      ${common}
       # Before the first download, start with your own list.
       [ -s ${state}/blocked.txt ] || ${lists}/bin/dns-blocker-lists --combine
-      # Its log only grows at start; keep it small.
-      [ "$(stat -f %z /var/log/dnscrypt-proxy.log 2>/dev/null || echo 0)" -lt 5000000 ] \
-        || : > /var/log/dnscrypt-proxy.log
+      trim_log
       exec ${dnscrypt}/bin/dnscrypt-proxy -config ${etc}/dnscrypt-proxy.toml
     '';
     serviceConfig = {
       RunAtLoad = true;
       KeepAlive = true;
-      StandardOutPath = "/var/log/dnscrypt-proxy.log";
-      StandardErrorPath = "/var/log/dnscrypt-proxy.log";
+      StandardOutPath = resolverLog;
+      StandardErrorPath = resolverLog;
     };
   };
 

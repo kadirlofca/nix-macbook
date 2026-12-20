@@ -236,7 +236,10 @@ let
       echo "=== held: nothing applied ==="
       exit 0
     fi
-    if darwin-rebuild switch --flake "$repo#${host}"; then
+    # Switch to exactly the system the gate checked (what `darwin-rebuild
+    # switch` does after its own build): make it the current generation, then
+    # activate it. Saves a second evaluation.
+    if nix-env -p /nix/var/nix/profiles/system --set "$new" && "$new/activate"; then
       date +%s > "$stamp"
       # What changed. Nix packages: old → new version, size change.
       # Homebrew: - old, + new.
