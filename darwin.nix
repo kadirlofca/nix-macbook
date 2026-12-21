@@ -54,6 +54,13 @@ in
     DISABLE_ERROR_REPORTING = "1";
   };
 
+  # Tab completion is set up once, by home-manager's ~/.zshrc, which runs
+  # after your packages' completion folders are added. The system-wide
+  # /etc/zshrc would otherwise run it first as well, adding about 0.3 s to
+  # every new terminal. The prompt (promptInit) stays as it is.
+  programs.zsh.enableCompletion = false;
+  programs.zsh.enableBashCompletion = false;
+
   homebrew = {
     enable = true;
     onActivation = {
