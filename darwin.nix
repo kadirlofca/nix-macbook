@@ -147,6 +147,64 @@ in
       FlashDateSeparators = false;
     };
     CustomUserPreferences = {
+      # Keyboard shortcuts (System Settings > Keyboard > Keyboard Shortcuts), the
+      # whole list: numbered "symbolic hotkeys" (numbers and keys from
+      # KeyboardSettings.appex's DefaultShortcutsTable.xml, macOS 27.3). Window
+      # shortcuts macOS would otherwise compete with OmniWM for are off; the
+      # rest are this Mac's values (read 2026-12-21). One changed in System
+      # Settings returns to this at the next update.
+      "com.apple.symbolichotkeys".AppleSymbolicHotKeys =
+        let
+          off = char: key: mods: {
+            enabled = false;
+            value = {
+              parameters = [
+                char
+                key
+                mods
+              ];
+              type = "standard";
+            };
+          };
+          disabled = {
+            enabled = false;
+          };
+        in
+        {
+          "15" = disabled; # Dock, Launchpad and display shortcuts (off on this Mac)
+          "16" = disabled;
+          "17" = disabled;
+          "18" = disabled;
+          "19" = disabled;
+          "20" = disabled;
+          "21" = disabled;
+          "22" = disabled;
+          "23" = disabled;
+          "24" = disabled;
+          "25" = disabled;
+          "26" = disabled;
+          "27" = off 96 50 1048576; # ⌘` move focus to next window
+          "36" = off 65535 103 8388608; # F11 show desktop
+          "37" = off 65535 103 8519680; # (its slow-motion ⇧ variant)
+          "60" = off 32 49 262144; # ⌃Space previous input source
+          "61" = off 32 49 786432; # ⌃⌥Space next input source
+          "79".enabled = true; # Mission Control: move left a space
+          "80".enabled = true; # (with ⇧)
+          "81".enabled = true; # move right a space
+          "82".enabled = true; # (with ⇧)
+          "164" = off 65535 65535 0; # (no key; off on this Mac)
+          "233" = off 109 46 1048576; # ⌘M minimize
+          "237" = off 102 3 8650752; # Globe-⌃F fill
+          "238" = off 99 8 8650752; # Globe-⌃C center
+          "240" = off 65535 123 8650752; # Globe-⌃← left half
+          "241" = off 65535 124 8650752; # Globe-⌃→ right half
+          "242" = off 65535 126 8650752; # Globe-⌃↑ top half
+          "243" = off 65535 125 8650752; # Globe-⌃↓ bottom half
+          "248" = off 65535 123 8781824; # Globe-⌃⇧← arrange left & right
+          "249" = off 65535 124 8781824; # Globe-⌃⇧→ arrange right & left
+          "250" = off 65535 126 8781824; # Globe-⌃⇧↑ arrange top & bottom
+          "251" = off 65535 125 8781824; # Globe-⌃⇧↓ arrange bottom & top
+        };
       "com.apple.controlcenter" = {
         # Menu bar always hides automatically.
         # 0 always, 1 on the desktop only, 2 in full screen only, 3 never
@@ -282,9 +340,12 @@ in
   networking.applicationFirewall.enable = true;
 
   # Sleep timers, as on this Mac (pmset -g custom, read 2026-12-17): the computer
-  # sleeps after 1 minute on battery and on power; the display after 2 minutes on
-  # battery and 10 on power. nix-darwin's power.sleep sets one value for both
-  # power sources, so this calls pmset directly at every switch.
+  # sleeps after 1 minute on battery and on power (power.sleep.computer, the
+  # same for both). The display sleeps after 2 minutes on battery and 10 on
+  # power; nix-darwin's power.sleep.display sets one value for both, so that
+  # one calls pmset directly at every switch.
+  power.sleep.computer = 1;
+
   # mkAfter: runs after home-manager's activation (also in postActivation), so
   # Zen.app exists when the default browser is set below.
   # Every step here only warns when it fails. The activation script stops at
@@ -294,57 +355,14 @@ in
   system.activationScripts.postActivation.text = lib.mkAfter ''
     warn() { echo "warning: $1" >&2; }
 
-    /usr/bin/pmset -b sleep 1 displaysleep 2 || warn "battery sleep timers (pmset)"
-    /usr/bin/pmset -c sleep 1 displaysleep 10 || warn "power adapter sleep timers (pmset)"
+    /usr/bin/pmset -b displaysleep 2 || warn "battery display sleep (pmset)"
+    /usr/bin/pmset -c displaysleep 10 || warn "power adapter display sleep (pmset)"
 
     as_primary_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
 
-    # Window shortcuts macOS would otherwise compete with OmniWM for, off.
-    # System Settings > Keyboard > Keyboard Shortcuts keeps them as numbered
-    # symbolic hotkeys (numbers and keys from KeyboardSettings.appex's
-    # DefaultShortcutsTable.xml, macOS 27.3). -dict-add leaves the others alone.
-    hotkey_off() { # id char keycode modifiers
-      as_primary_user defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$1" \
-        "{ enabled = 0; value = { parameters = ($2, $3, $4); type = standard; }; }" \
-        || warn "keyboard shortcut $1 off"
-    }
-    hotkey_off 27 96 50 1048576            # ⌘` move focus to next window
-    hotkey_off 36 65535 103 8388608        # F11 show desktop
-    hotkey_off 37 65535 103 8519680        #   (its slow-motion ⇧ variant)
-    hotkey_off 233 109 46 1048576          # ⌘M minimize
-    hotkey_off 237 102 3 8650752           # Globe-⌃F fill
-    hotkey_off 238 99 8 8650752            # Globe-⌃C center
-    hotkey_off 240 65535 123 8650752       # Globe-⌃← left half
-    hotkey_off 241 65535 124 8650752       # Globe-⌃→ right half
-    hotkey_off 242 65535 126 8650752       # Globe-⌃↑ top half
-    hotkey_off 243 65535 125 8650752       # Globe-⌃↓ bottom half
-    hotkey_off 248 65535 123 8781824       # Globe-⌃⇧← arrange left & right
-    hotkey_off 249 65535 124 8781824       # Globe-⌃⇧→ arrange right & left
-    hotkey_off 250 65535 126 8781824       # Globe-⌃⇧↑ arrange top & bottom
-    hotkey_off 251 65535 125 8781824       # Globe-⌃⇧↓ arrange bottom & top
+    # Keyboard shortcuts (com.apple.symbolichotkeys, in CustomUserPreferences)
+    # apply without logging out.
     as_primary_user /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || true
-
-    # Menu-item shortcuts (App Shortcuts, all apps): ⌃⌘F full screen, ⌥⌘H hide
-    # others, ⌘M minimize, and ⌘H "Hide <app>", whose title differs per app,
-    # so one entry per installed app. '\0' (defaults stores a NUL) leaves the
-    # item with no usable key; tested with a small AppKit program, 2026-12-19.
-    # Apps pick this up when they next start.
-    # Keys go in double quotes: defaults parses its arguments as plists, and a
-    # title like "Hide Zen Browser (Beta)" would otherwise read as an array.
-    menu_off=()
-    menu_key() { local k=''${1//\\/\\\\}; menu_off+=("\"''${k//\"/\\\"}\"" '\0'); }
-    for t in "Enter Full Screen" "Exit Full Screen" "Hide Others" "Minimize"; do menu_key "$t"; done
-    for app in /Applications/*.app /Applications/*/*.app /System/Applications/*.app \
-      /System/Applications/*/*.app \
-      /System/Library/CoreServices/Finder.app; do
-      [ -d "$app" ] || continue
-      for name in "$(basename "$app" .app)" \
-        "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Contents/Info.plist" 2>/dev/null)"; do
-        [ -n "$name" ] && menu_key "Hide $name"
-      done
-    done
-    as_primary_user defaults write -g NSUserKeyEquivalents -dict-add "''${menu_off[@]}" \
-      || warn "menu shortcuts off (NSUserKeyEquivalents)"
 
     # Finder: snap to grid on the desktop and in icon view. These sit in nested
     # dictionaries that `defaults write` can only replace whole, so edit a copy
@@ -377,13 +395,12 @@ in
     # Analytics & Improvements: don't share Mac analytics with Apple or with
     # app developers. Mac-wide, so root writes it. Shell, not
     # CustomSystemPreferences: nix-darwin doesn't quote the domain, and this
-    # path has a space ("Application Support"). Homebrew's own analytics switch
-    # is per install; turn it off too (HOMEBREW_NO_ANALYTICS covers shells).
+    # path has a space ("Application Support"). Homebrew's analytics are off
+    # through HOMEBREW_NO_ANALYTICS (environment and activation).
     defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false \
       || warn "Mac analytics off"
     defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false \
       || warn "analytics for app developers off"
-    as_primary_user /opt/homebrew/bin/brew analytics off || true
 
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.

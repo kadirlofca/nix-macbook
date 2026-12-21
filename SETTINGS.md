@@ -57,8 +57,8 @@ rename or move them, and nothing fails loudly when it does.
 
 - Menu bar items, Control Gallery suggestions, large lock screen clock
   (ByHost preferences, home.nix `currentHostDefaults`)
-- Window shortcuts (symbolic hotkey numbers) and the menu-item shortcuts
-  ⌘M, ⌘H, ⌥⌘H, ⌃⌘F
+- Keyboard shortcuts (symbolic hotkey numbers, darwin.nix
+  `CustomUserPreferences`): window shortcuts off for OmniWM, incl. ⌘M
 - Finder snap to grid, lock screen picture, analytics switches, video
   streaming on battery, Lock Screen password delay
 - Display brightness, keyboard backlight, Night Shift, charge limit, display
