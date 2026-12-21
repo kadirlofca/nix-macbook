@@ -55,7 +55,13 @@ fi
 [ -f "$REPO_DIR/flake.lock" ] || die "flake.lock missing; run the Update workflow on GitHub first"
 
 say "4/4 First switch (nix-darwin + home-manager + Homebrew)"
-# nix-darwin moves the stock /etc/zshrc and /etc/bashrc aside itself.
+# nix-darwin moves the stock /etc/zshrc and /etc/bashrc aside itself. The
+# Nix installer's /etc/nix/nix.custom.conf (comments only) is now written by
+# Determinate's nix-darwin module; nix-darwin refuses to replace a file it
+# didn't write, so it is renamed the way nix-darwin's message asks.
+if [ -f /etc/nix/nix.custom.conf ] && [ ! -L /etc/nix/nix.custom.conf ]; then
+  sudo mv /etc/nix/nix.custom.conf /etc/nix/nix.custom.conf.before-nix-darwin
+fi
 # darwin-rebuild comes from this repo's flake, so everything (nix-darwin and the
 # nixpkgs it is built with) is the version flake.lock pins.
 sudo "$NIX_BIN/nix" run "$REPO_DIR#darwin-rebuild" -- \
