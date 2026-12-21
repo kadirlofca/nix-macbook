@@ -63,8 +63,10 @@ in
   system.primaryUser = user;
   system.stateVersion = 6;
 
-  # Determinate Nix owns the install, the daemon and /etc/nix settings
-  nix.enable = false;
+  # Determinate Nix owns the install, the daemon and /etc/nix settings. Its
+  # module (flake.nix) turns nix-darwin's Nix management off (nix.enable) and
+  # writes /etc/nix/nix.custom.conf, Determinate's file for your own settings.
+  determinateNix.enable = true;
 
   networking.hostName = host;
   networking.localHostName = host;
@@ -190,9 +192,6 @@ in
         # 0 always, 1 on the desktop only, 2 in full screen only, 3 never
         # (checked in System Settings on macOS 27.3).
         AutoHideMenuBarOption = 0;
-        "NSStatusItem VisibleCC Clock" = true;
-        "NSStatusItem VisibleCC Battery" = true;
-        "NSStatusItem VisibleCC BentoBox-0" = true; # the Control Center icon
         # Notifications > Notifications from iPhone > Allow Live Activities.
         # (The other two switches there are in a store macOS doesn't let
         # scripts read or write; they're on by default.)
@@ -223,7 +222,6 @@ in
         ShowMainWindowAtLoginLaunch = false;
         ShowInDock = false;
       };
-      "com.apple.Spotlight"."NSStatusItem VisibleCC Item-0" = false;
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
       # Faster, not removed: Quick Look and the full-screen toolbar slide
@@ -340,15 +338,6 @@ in
     /usr/bin/pmset -c sleep 1 displaysleep 10 || warn "power adapter sleep timers (pmset)"
 
     as_primary_user() { launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- "$@"; }
-
-    # Menu bar: the ByHost values are in home.nix (currentHostDefaults). These
-    # keys must be absent, and no option deletes a key, so they stay here.
-    # ShowSuggestions belongs in the ByHost file only; this Mac has no
-    # "visible" key for hidden items, so drop any a fresh Mac has.
-    as_primary_user defaults delete com.apple.controlcenter ShowSuggestions 2>/dev/null || true
-    for item in WiFi Bluetooth AirDrop FocusModes NowPlaying Spotlight VoiceControl Sound Siri; do
-      as_primary_user defaults delete com.apple.controlcenter "NSStatusItem VisibleCC $item" 2>/dev/null || true
-    done
 
     # Window shortcuts macOS would otherwise compete with OmniWM for, off.
     # System Settings > Keyboard > Keyboard Shortcuts keeps them as numbered

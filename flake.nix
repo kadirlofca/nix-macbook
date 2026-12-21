@@ -18,6 +18,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+    # Determinate Nix's nix-darwin module: hands Nix's settings in /etc/nix to
+    # Determinate (its documented setup for nix-darwin). Its own inputs are not
+    # overridden, as its README says.
+    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
     homebrew-core = {
       url = "github:homebrew/homebrew-core";
@@ -39,6 +43,7 @@
       homebrew-core,
       homebrew-cask,
       zen-browser,
+      determinate,
       ...
     }:
     let
@@ -85,6 +90,7 @@
         specialArgs = { inherit user host; };
         modules = [
           ./darwin.nix
+          determinate.darwinModules.default
           ./blocker # website blocking for the whole Mac
           # Records the commit each system was built from (darwin-version --configuration-revision shows it).
           { system.configurationRevision = self.rev or self.dirtyRev or null; }
