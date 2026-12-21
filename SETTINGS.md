@@ -26,18 +26,18 @@ kadir-macbook
 ├── Finder: view, extensions, sidebar, snap to grid, desktop icons .. darwin.nix
 ├── Default apps: Ghostty (scripts), Zen (web, set once) ............ darwin.nix
 ├── Apps
-│   ├── Homebrew casks (upgraded at every update), incl. Mullvad VPN . darwin.nix
-│   ├── OmniWM, started at login .................................... darwin.nix
+│   ├── Homebrew casks (all GUI apps; never upgraded by a switch) .... darwin.nix
+│   ├── OmniWM (cask; starts at login through its own setting) ...... darwin.nix
 │   │   └── its settings ...................................... omniwm/*.luau
-│   ├── Zen: extensions and their settings, policies, prefs,
+│   ├── Zen (app: cask): extensions and their settings, policies, prefs,
 │   │   containers, spaces, search .................................. home.nix
 │   ├── Ghostty, zsh, git, gh, direnv, glow ........................... home.nix
 │   └── Desktop picture ............................................... home.nix
 ├── Website blocking for the whole Mac ................................ blocker/
 └── Background jobs
-    ├── Update (daily 19:00) and cleanup (Sunday 03:00) ............. darwin.nix
+    ├── Cleanup (Sunday 03:00); updates are manual (`update`) ....... darwin.nix
     ├── Blocker, its guardian and daily lists ......................... blocker/
-    └── mac-settings and OmniWM at login and when an update changes them  darwin.nix
+    └── mac-settings at login and when an update changes it ........ darwin.nix
 
 On GitHub (.github/workflows): build.yml builds every push; update.yml
 updates flake.lock daily and commits it only if it builds.

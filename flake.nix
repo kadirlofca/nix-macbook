@@ -46,9 +46,6 @@
       # runs before Nix exists; keep them in step.
       user = "kadirlofca";
       host = "kadir-macbook";
-      # Fetched over HTTPS so the unattended updater needs no SSH key; pushes go
-      # over SSH (url.pushInsteadOf in home.nix).
-      repoUrl = "https://github.com/kadirlofca/nix-macbook.git";
     in
     {
       # What CI builds (`nix build`): the whole system, without activating it.
@@ -85,7 +82,7 @@
 
       darwinConfigurations.${host} = nix-darwin.lib.darwinSystem {
         # Passed to every module as arguments (darwin.nix takes them).
-        specialArgs = { inherit user host repoUrl; };
+        specialArgs = { inherit user host; };
         modules = [
           ./darwin.nix
           ./blocker # website blocking for the whole Mac

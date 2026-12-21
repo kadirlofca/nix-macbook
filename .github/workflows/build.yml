@@ -1,5 +1,5 @@
 # Builds the whole system on a Mac for every push and pull request, so a broken
-# config shows up here instead of in the Mac's 19:00 update. Free: standard
+# config shows up here instead of on the Mac at `update`. Free: standard
 # GitHub-hosted runners cost nothing in public repositories.
 name: Build
 

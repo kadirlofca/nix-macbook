@@ -1,5 +1,5 @@
 # Daily: update every flake input to its newest version, build the result, and
-# commit the new flake.lock to main only if it built. The Mac's 19:00 update then
+# commit the new flake.lock to main only if it built. The Mac's `update` then
 # pulls a set of versions that is known to build. If the build fails, nothing is
 # committed and the Mac stays on the last good set; GitHub emails the failure.
 #
@@ -10,7 +10,7 @@ name: Update
 
 on:
   schedule:
-    - cron: "0 18 * * *" # 13:00 New York (14:00 in summer), before the Mac's 19:00
+    - cron: "0 18 * * *" # 13:00 New York (14:00 in summer)
   workflow_dispatch: # also creates the first flake.lock
 
 # Read-only unless a job asks for more (only `push` does).

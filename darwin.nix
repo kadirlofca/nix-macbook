@@ -3,17 +3,15 @@
   pkgs,
   user,
   host,
-  repoUrl,
   ...
 }:
 let
   # user and host come from flake.nix (specialArgs).
   home = "/Users/${user}";
-  repo = "${home}/Projects/nix-macbook";
 
   # The background jobs' logs: one file per job and day in /var/log/nix-macbook/,
-  # e.g. update-2026-12-20.log; runs on the same day append to it. A manual
-  # `update` also prints to the terminal. Files older than 90 days are deleted.
+  # e.g. cleanup-2026-12-20.log; runs on the same day append to it. Files older
+  # than 90 days are deleted.
   logsTo = job: ''
     mkdir -p /var/log/nix-macbook
     find /var/log/nix-macbook -name '*.log' -mtime +90 -delete
@@ -22,18 +20,14 @@ let
     exec > >(tee -a "$log") 2>&1
   '';
 
-  # Garbage collection, shared by the weekly job and the updater. Keeps the newest
-  # 3 generations of the system and of home-manager, and deletes the rest.
-  # --generations-only stops there (cheap, run after every update); without it the
-  # unreferenced store paths are collected too, duplicates hard-linked and
-  # Homebrew's cache cleared. Takes no lock itself: callers already hold one.
+  # Garbage collection, run by the weekly job. Keeps the newest 3 generations of
+  # the system and of home-manager and deletes the rest, then collects
+  # unreferenced store paths, hard-links duplicates and clears Homebrew's cache.
   nixMacbookGc = pkgs.writeShellScriptBin "nix-macbook-gc" ''
     export PATH=/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin
     free_gb() { df -k /System/Volumes/Data | awk 'NR==2 { printf "%.1f", $4 / 1048576 }'; }
-    if [ "$1" != "--generations-only" ]; then
-      ${logsTo "cleanup"}
-      echo "=== $(date '+%F %T') · cleanup · $(free_gb) GB free ==="
-    fi
+    ${logsTo "cleanup"}
+    echo "=== $(date '+%F %T') · cleanup · $(free_gb) GB free ==="
     nix-env -p /nix/var/nix/profiles/system --delete-generations +3
     # home-manager keeps its profile in one of these, depending on the Nix setup.
     # Your own `nix profile` installs, if any, are pruned the same way.
@@ -44,7 +38,6 @@ let
         /usr/bin/sudo -u ${user} -H /nix/var/nix/profiles/default/bin/nix-env -p "$p" --delete-generations +3
       fi
     done
-    [ "$1" = "--generations-only" ] && exit 0
     nix-collect-garbage
     nix store optimise
     /usr/bin/sudo -u ${user} -H /opt/homebrew/bin/brew cleanup --prune=all
@@ -54,174 +47,6 @@ let
     rm -rf /var/root/.cache/nix
     /usr/bin/sudo -u ${user} -H /bin/rm -rf ${home}/.cache/nix
     echo "=== cleanup done · $(free_gb) GB free ==="
-  '';
-
-  # The unattended updater. It lives in the system profile and the launchd job
-  # points at its fixed path, so the job's plist never changes: a switch can no
-  # longer reload (and kill) the job that is running it. UNTESTED.
-  nixMacbookUpdate = pkgs.writeShellScriptBin "nix-macbook-update" ''
-    export PATH=/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin
-    export HOME=/var/root # sudo keeps the user's HOME; Nix warns about it
-    # Nix (libgit2) reads a repo root doesn't own only when SUDO_UID names the
-    # owner. sudo sets it; launchd (the 19:00 run) doesn't, and without it
-    # every unattended build failed with "repository ... is not owned by
-    # current user".
-    export SUDO_UID=$(id -u ${user})
-    user=${user}
-    repo=${repo}
-    stamp=/var/db/auto-update.last-success
-    # Read by new terminals (see home.nix); removed by the next successful run.
-    failed=/var/db/nix-macbook-update.failed
-
-    # One run at a time (the daily job, `update`, and the weekly cleanup share it).
-    # The daily job gets 3 hours: a hung run would otherwise hold the lock, and
-    # stop every later run, until a restart. Not `update`: timeout would take
-    # the terminal away from the password prompts, and you can press Ctrl-C.
-    if [ "$NIX_MACBOOK_LOCKED" != 1 ]; then
-      limit=()
-      [ "$1" != "--now" ] && limit=(/usr/bin/timeout -k 5m 3h)
-      NIX_MACBOOK_LOCKED=1 /usr/bin/lockf -t 0 /var/run/nix-macbook.lock "''${limit[@]}" "$0" "$@"
-      rc=$?
-      msg=
-      if [ "$rc" = 75 ]; then
-        msg="another nix-macbook run is already in progress, skipped"
-      elif [ -n "''${limit[*]}" ] && [ "$rc" != 0 ] && [ "$rc" != 1 ]; then
-        # The run itself exits 0 or 1; anything else (124, 137, or lockf's 70
-        # for a killed child) means timeout stopped it.
-        msg="FAILED: stopped after 3 hours (exit $rc)"
-        printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M')" "Update stopped after 3 hours." > "$failed"
-        chmod 644 "$failed"
-      fi
-      if [ -n "$msg" ]; then
-        echo "=== $(date '+%F %T') · $msg ===" | tee -a "/var/log/nix-macbook/update-$(date +%F).log"
-      fi
-      exit $rc
-    fi
-
-    ${logsTo "update"}
-    trigger="daily job"
-    [ "$1" = "--now" ] && trigger=manual
-
-    # Skip if a run succeeded in the last 20 h, unless asked with --now.
-    if [ "$1" != "--now" ] && [ -f "$stamp" ] && [ $(( $(date +%s) - $(cat "$stamp") )) -lt 72000 ]; then
-      echo "=== $(date '+%F %T') · $trigger · skipped, updated at $(date -r "$(cat "$stamp")" '+%F %H:%M') ==="
-      exit 0
-    fi
-    echo "=== $(date '+%F %T') · $trigger ==="
-
-    as_user() { /usr/bin/sudo -u $user -H env PATH="$PATH" "$@"; }
-
-    # On failure: a line every new terminal prints until the next success, and,
-    # for the daily job, an alert that stays on screen until dismissed. The alert
-    # outlives this job (AbandonProcessGroup below). UNTESTED.
-    fail() {
-      echo "=== FAILED: $1 ==="
-      printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M')" "$1" > "$failed"
-      chmod 644 "$failed"
-      if [ "$trigger" = "daily job" ]; then
-        /bin/launchctl asuser "$(id -u $user)" /usr/bin/sudo -u $user /usr/bin/osascript \
-          -e "display alert \"nix-macbook update failed\" message \"$1 Log: $log\" as critical" \
-          >/dev/null 2>&1 &
-      fi
-      exit 1
-    }
-
-    # Wait for the network (up to 5 min); a quiet exit retries at the next trigger.
-    n=0
-    until /usr/bin/curl -sfI -m 5 https://github.com >/dev/null; do
-      n=$((n + 1))
-      if [ "$n" -ge 30 ]; then
-        echo "=== no network for 5 minutes, will retry at the next trigger ==="
-        exit 1
-      fi
-      sleep 10
-    done
-
-    # Refuse to switch with less than 20 GB free; a full disk mid-switch can leave
-    # the system half-activated.
-    free_gb() { df -k /System/Volumes/Data | awk 'NR==2 { print int($4 / 1048576) }'; }
-    if [ "$(free_gb)" -lt 20 ]; then
-      ${nixMacbookGc}/bin/nix-macbook-gc
-      [ "$(free_gb)" -ge 20 ] || fail "Less than 20 GB free, update skipped."
-    fi
-
-    # The repo always lives at $repo; clone it there if it is missing.
-    if [ ! -d "$repo/.git" ]; then
-      [ -e "$repo" ] && fail "$repo exists but is not a git clone."
-      as_user mkdir -p "$(dirname "$repo")"
-      as_user git clone --quiet ${repoUrl} "$repo" || fail "Cloning the repo to $repo failed."
-    fi
-    cd "$repo" || fail "Repo not found at $repo."
-
-    # Never build a half-edited or diverged repo.
-    # GitHub sometimes answers 503 for a moment; retry before giving up.
-    n=0
-    until as_user git fetch --quiet; do
-      n=$((n + 1))
-      [ "$n" -ge 4 ] && fail "git fetch failed (GitHub unreachable or erroring)."
-      echo "git fetch failed, retrying in 15 s ($n/3)"
-      sleep 15
-    done
-    if [ -n "$(as_user git status --porcelain)" ]; then
-      fail "Repo has uncommitted changes, update skipped."
-    fi
-    if as_user git rev-parse --verify --quiet '@{u}' >/dev/null; then
-      if [ "$(as_user git rev-list --count 'HEAD..@{u}')" != 0 ]; then
-        as_user git merge --ff-only '@{u}' || fail "Repo diverged from origin, update skipped."
-      fi
-    fi
-
-    # What gets built. `update` builds your working copy, unpushed commits
-    # included (you typed your password). The daily job builds only what is on
-    # GitHub, fetched by root itself, so nothing running as you can change what
-    # root applies; it skips while your copy has commits GitHub doesn't.
-    if [ "$trigger" = manual ]; then
-      flake=$repo
-    else
-      rev=$(nix flake metadata --refresh --json "git+${repoUrl}?ref=main" | ${pkgs.jq}/bin/jq -r .revision)
-      [ "''${#rev}" = 40 ] || fail "Fetching the repo from GitHub failed."
-      [ "$(as_user git rev-parse HEAD)" = "$rev" ] \
-        || fail "$repo is not at GitHub's main (unpushed commits or another branch); push, or run update."
-      flake="git+${repoUrl}?ref=main&rev=$rev"
-    fi
-    # Commits applied: those since the commit the running system was built from.
-    echo "Commits applied:"
-    applied=$(sed -n 's/.*"configurationRevision": *"\([0-9a-f]*\)".*/\1/p' /run/current-system/darwin-version.json)
-    if [ -n "$applied" ] && as_user git cat-file -e "$applied^{commit}" 2>/dev/null; then
-      as_user git log --no-decorate --format='  %h %s' "$applied..HEAD" | grep . || echo "  none"
-    else
-      as_user git log --no-decorate --format='  %h %s' -1
-    fi
-
-    # No `nix flake update` here: GitHub updates the committed flake.lock daily and
-    # only after the new versions build (.github/workflows/update.yml), so this
-    # applies a set that is known to build. The pull above brought it in.
-    nix build --no-link "$flake#darwinConfigurations.${host}.system" \
-      || fail "Update failed to build."
-
-    brew_list() { as_user /opt/homebrew/bin/brew list --versions 2>/dev/null; }
-    brew_before=$(brew_list)
-    before=$(readlink /run/current-system)
-    if darwin-rebuild switch --flake "$flake#${host}"; then
-      date +%s > "$stamp"
-      # What changed. Nix packages: old → new version, size change.
-      # Homebrew: - old, + new.
-      echo "Nix packages changed:"
-      nix store diff-closures "$before" /run/current-system | sed 's/^/  /' | grep . || echo "  none"
-      echo "Homebrew changed:"
-      brew_list | diff -U0 <(printf '%s\n' "$brew_before") - | grep -E '^[+-][^+-]' | sed 's/^/  /' | grep . || echo "  none"
-      # Keep only the newest 3 generations; the weekly job frees the space.
-      ${nixMacbookGc}/bin/nix-macbook-gc --generations-only
-      rm -f "$failed"
-      # Steps of the switch that only warn (postActivation) list themselves here.
-      if [ -s /var/db/nix-macbook.activation-warnings ]; then
-        echo "=== update ok, with warnings: $(paste -sd ';' /var/db/nix-macbook.activation-warnings) ==="
-      else
-        echo "=== update ok ==="
-      fi
-    else
-      fail "Update failed to switch."
-    fi
   '';
 
   # Settings with no preferences file: keyboard backlight, Night Shift, charge
@@ -256,16 +81,7 @@ in
   fonts.packages = [ pkgs.atkinson-hyperlegible-mono ];
 
   environment.systemPackages = [
-    nixMacbookUpdate
     nixMacbookGc
-    # OmniWM's commands (omniwmctl) only, not its app: an app here lands in
-    # /Applications/Nix Apps, and macOS's App Management protection then makes
-    # nix-darwin refuse every switch started by launchd (the 19:00 run). The
-    # app itself starts from its store path (launchd.user.agents.omniwm below).
-    (pkgs.runCommand "omniwm-commands" { } ''
-      mkdir -p $out/bin
-      ln -s ${pkgs.omniwm}/bin/* $out/bin/
-    '')
   ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
@@ -280,9 +96,12 @@ in
     enable = true;
     onActivation = {
       autoUpdate = false;
-      # Upgrades declared formulae/casks that are outdated. Most of the casks below
-      # update themselves, so this mostly applies to the rest.
-      upgrade = true;
+      # A switch never replaces an installed app: macOS lets only programs with
+      # App Management permission do that. Apps that update themselves keep
+      # doing so (allowed: an app may update itself); the casks marked
+      # "no self-update" below are upgraded by hand with
+      # `brew upgrade --cask <name>`.
+      upgrade = false;
       # Removes undeclared formulae and casks but keeps their data and settings.
       # "zap" would also delete app data (e.g. Docker's images) with no prompt.
       cleanup = "uninstall";
@@ -292,17 +111,23 @@ in
     casks = [
       "docker-desktop"
       "affinity"
-      "blender"
+      "blender" # no self-update
       "whatsapp"
       "microsoft-teams"
       "fluidvoice" # offline speech-to-text dictation
-      "yubico-authenticator"
+      "yubico-authenticator" # no self-update
       "claude-code"
       "ghostty" # the default terminal, see postActivation
+      # Zen browser. Configured by the zen-browser module in home.nix
+      # (policies, extensions, containers, spaces); updates itself.
+      "zen"
+      # OmniWM: tiling window manager (github.com/OmniNull/OmniWM). Starts by its
+      # own "Start at login" (FRESH-MAC.md); updates itself. Its settings are in
+      # omniwm/ in this repo (home.nix). Also links omniwmctl into the PATH.
+      "omniwm"
       # VPN. Its DNS is pointed at the website blocker by the guardian
       # (blocker/). An installer package, like microsoft-teams: a first install
-      # needs your password, so a fresh Mac installs both in bootstrap.sh's first
-      # switch (in a terminal), not the 19:00 job. Both update themselves.
+      # asks for your password. Both update themselves.
       "mullvad-vpn"
     ];
   };
@@ -504,11 +329,8 @@ in
   # the first failing command (set -e), after Homebrew, launchd and home-manager
   # have already been applied but before /run/current-system moves to the new
   # system, so a failure here would only leave a half-finished switch.
-  # Warnings are listed at the end of the update's log line.
   system.activationScripts.postActivation.text = lib.mkAfter ''
-    warnings=/var/db/nix-macbook.activation-warnings
-    rm -f "$warnings"
-    warn() { echo "warning: $1" >&2; echo "$1" >> "$warnings"; }
+    warn() { echo "warning: $1" >&2; }
 
     /usr/bin/pmset -b sleep 1 displaysleep 2 || warn "battery sleep timers (pmset)"
     /usr/bin/pmset -c sleep 1 displaysleep 10 || warn "power adapter sleep timers (pmset)"
@@ -560,7 +382,7 @@ in
     menu_key() { local k=''${1//\\/\\\\}; menu_off+=("\"''${k//\"/\\\"}\"" '\0'); }
     for t in "Enter Full Screen" "Exit Full Screen" "Hide Others" "Minimize"; do menu_key "$t"; done
     for app in /Applications/*.app /Applications/*/*.app /System/Applications/*.app \
-      /System/Applications/*/*.app "${home}/Applications/Home Manager Apps"/*.app \
+      /System/Applications/*/*.app \
       /System/Library/CoreServices/Finder.app; do
       [ -d "$app" ] || continue
       for name in "$(basename "$app" .app)" \
@@ -636,7 +458,7 @@ in
     # display turns off. macOS 13+ ignores the old com.apple.screensaver keys;
     # only sysadminctl changes it, and it needs the user's password. So: set it
     # only when it differs, and only from `update` in a terminal (it asks for the
-    # password); the unattended 19:00 run just logs it. UNTESTED (the setter).
+    # password; a switch without a terminal just notes it). UNTESTED (the setter).
     if ! as_primary_user sysadminctl -screenLock status 2>&1 | grep -q "delay is 60 seconds"; then
       if [ -t 0 ]; then
         echo "Lock Screen: setting password delay to 1 minute; enter your login password:"
@@ -670,11 +492,8 @@ in
     # change (it always does, by design), so this runs only on the first switch
     # that finds Zen, leaves a marker, and never overrides a later choice of yours.
     marker=/var/db/nix-macbook.default-browser-set
-    zen=
-    for app in "${home}/Applications/Home Manager Apps"/Zen*.app; do
-      if [ -d "$app" ]; then zen=$app; break; fi
-    done
-    if [ ! -e "$marker" ] && [ -n "$zen" ]; then
+    zen=/Applications/Zen.app # the Homebrew cask
+    if [ ! -e "$marker" ] && [ -d "$zen" ]; then
       as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen" \
         || warn "registering Zen"
       # URL schemes take no role argument (with one, duti reads them as file types
@@ -691,45 +510,17 @@ in
     fi
   '';
 
-  # Self-updating: daily at 19:00. If the Mac was asleep, launchd runs it on wake;
-  # if it was off, the next day's run catches up. The work is in nix-macbook-update
-  # above (network wait, repo checks, disk check, pull, switch, failure
-  # alert plus a line in new terminals). The job's definition is fixed on
-  # purpose. No RunAtLoad: a switch that reloaded it would start a second switch.
-  # Started through macOS's own /bin/bash: a switch replaces apps (Zen), which
-  # macOS allows only to a program with App Management permission, and this
-  # bash keeps one path for that grant (Nix's bash moves with every update).
-  # Grant it once: Privacy & Security > App Management > + > /bin/bash
-  # (FRESH-MAC.md). Its first lines run in bash 3.2, then it re-runs itself.
-  launchd.daemons.auto-update = {
-    # ProgramArguments, not `command`: nix-darwin wraps a command in /bin/sh,
-    # and macOS would then check /bin/sh's permission instead.
-    serviceConfig.ProgramArguments = [
-      "/bin/bash"
-      "/run/current-system/sw/bin/nix-macbook-update"
-    ];
-    serviceConfig = {
-      StartCalendarInterval = [
-        {
-          Hour = 19;
-          Minute = 0;
-        }
-      ];
-      AbandonProcessGroup = true; # let the failure alert stay after the job exits
-    };
-  };
-
   # Weekly cleanup, Sunday 03:00 (on wake if asleep). nix-darwin's nix.gc needs
-  # nix.enable, which is off for Determinate. Waits (up to 1 h) for a running
-  # update and is stopped after 3 h; either is noted in launchd-errors.log.
+  # nix.enable, which is off for Determinate. Stopped after 3 h (noted in
+  # launchd-errors.log).
   # The work is in nix-macbook-gc above: keep the newest 3 system and
   # home-manager generations, collect unreferenced store paths, hard-link
   # duplicates, clear Homebrew's cache. Project dev shells stay while their
-  # project folder exists. Fixed path, like the updater, so the plist never changes.
+  # project folder exists. Fixed path, so the plist never changes.
   launchd.daemons.nix-gc = {
-    command = "/usr/bin/lockf -t 3600 /var/run/nix-macbook.lock /usr/bin/timeout -v -k 5m 3h /run/current-system/sw/bin/nix-macbook-gc";
+    command = "/usr/bin/timeout -v -k 5m 3h /run/current-system/sw/bin/nix-macbook-gc";
     serviceConfig = {
-      # lockf's and timeout's own messages; the cleanup itself logs to cleanup-DATE.log.
+      # timeout's own message; the cleanup itself logs to cleanup-DATE.log.
       StandardErrorPath = "/var/log/nix-macbook/launchd-errors.log";
       StartCalendarInterval = [
         {
@@ -748,23 +539,6 @@ in
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
   # removed). Display: "Default" resolution. Continuity Camera: off. Output: /tmp/mac-settings.log.
-  # OmniWM: tiling window manager (github.com/OmniNull/OmniWM, GPL-2.0), Niri-style
-  # scrolling columns or Hyprland-style splits. nixpkgs ships the developer's
-  # signed, notarized release, so its Accessibility and Input Monitoring grants
-  # survive updates. Started here rather than by its own "Start at Login": that
-  # would record the app's Nix store path, which changes with every update.
-  # Quitting it from its menu keeps it quit until the next login or the next
-  # switch that changes it; a crash
-  # restarts it. Its settings are in omniwm/ in this repo (home.nix).
-  launchd.user.agents.omniwm = {
-    command = "${pkgs.omniwm}/Applications/OmniWM.app/Contents/MacOS/OmniWM";
-    serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive.SuccessfulExit = false;
-      ProcessType = "Interactive";
-    };
-  };
-
   launchd.user.agents.mac-settings = {
     command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-brightness 0.0625 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
     serviceConfig = {
@@ -778,7 +552,7 @@ in
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
-    overwriteBackup = true; # a stale .backup must not abort every daily switch
+    overwriteBackup = true; # a stale .backup must not abort every switch
     users.${user} = import ./home.nix;
   };
 }

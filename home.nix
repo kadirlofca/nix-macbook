@@ -1,5 +1,17 @@
-{ config, pkgs, ... }: {
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+{
   home.stateVersion = "26.05";
+
+  # GUI apps come from Homebrew casks (darwin.nix), none from home-manager, so
+  # nothing is copied into ~/Applications. home-manager's copy step needs
+  # macOS's App Management permission, and when its check fails it resets that
+  # permission for every app.
+  targets.darwin.copyApps.enable = false;
 
   # Everyday command-line tools. Toolchains live in per-project flakes
   # (loaded by direnv), not here.
@@ -31,9 +43,9 @@
   # direnv's hooks need home-manager to manage the shell
   programs.zsh = {
     enable = true;
-    # Runs the same updater as the daily job (repo checks, pull, switch), right
-    # now and under the same lock.
-    shellAliases.update = "sudo nix-macbook-update --now";
+    # Applies the config: pulls what's on GitHub, then switches. Updates are
+    # manual (no background job); the reminder below says when one is due.
+    shellAliases.update = "git -C ${config.home.homeDirectory}/Projects/nix-macbook pull --ff-only && sudo darwin-rebuild switch --flake ${config.home.homeDirectory}/Projects/nix-macbook";
     # Tab completion (on by default; stated so it stays on).
     enableCompletion = true;
     # Grey ghost text as you type, accepted with →: from history first, then
@@ -52,11 +64,20 @@
       # Completion ignores case: `projects/` completes to `Projects/`.
       zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
-      # Shown in every new terminal while the last update has failed.
-      if [[ -r /var/db/nix-macbook-update.failed ]]; then
-        print -P "%F{red}nix-macbook: last update failed:%f $(< /var/db/nix-macbook-update.failed)"
-        print "  Logs: /var/log/nix-macbook/   Retry: update"
-      fi
+      # Update reminder: when the last switch is 7 or more days old, or macOS has
+      # updated since (its version file is newer than the last switch). Reads
+      # two timestamps; no state of its own. stat without -L: the link's own
+      # time is the time of the switch.
+      () {
+        local last=$(stat -f %m /run/current-system 2>/dev/null) || return
+        local macos=$(stat -f %m /System/Library/CoreServices/SystemVersion.plist 2>/dev/null)
+        local days=$(( ($(date +%s) - last) / 86400 ))
+        if (( macos > last )); then
+          print -P "%F{yellow}nix-macbook: macOS updated since the last update; run update%f"
+        elif (( days >= 7 )); then
+          print -P "%F{yellow}nix-macbook: last update $days days ago; run update%f"
+        fi
+      }
     '';
   };
 
@@ -74,8 +95,8 @@
       fetch.prune = true;
       diff.algorithm = "histogram";
       merge.conflictStyle = "zdiff3";
-      # Clone and fetch GitHub over HTTPS (no key needed, which the unattended
-      # updater relies on), push over SSH. SSH keys are set up by hand.
+      # Clone and fetch GitHub over HTTPS (no key needed, so `update` works on a
+      # fresh Mac), push over SSH. SSH keys are set up by hand.
       url."git@github.com:".pushInsteadOf = "https://github.com/";
     };
     # Commit signing with your SSH key, ready but off: once the key exists, set
@@ -155,14 +176,19 @@
     };
   };
 
-  # Zen is installed by this module (zen-browser-flake), not by a Homebrew cask.
-  # Values were read from the profile on the old Mac on 2026-11-27. Pinned tabs
-  # are deliberately not declared: they hold personal URLs and session tokens.
+  # Zen itself is the Homebrew cask "zen" (darwin.nix) and updates itself like
+  # any browser; this module (zen-browser-flake) only configures it: policies,
+  # prefs, extensions, containers, spaces. Values were read from the profile on
+  # the old Mac on 2026-11-27. Pinned tabs are deliberately not declared: they
+  # hold personal URLs and session tokens.
   # Option names are checked by the build. Close Zen before a switch, or the
   # module skips spaces (containers.json is written either way).
   programs.zen-browser = {
     enable = true;
-    darwin.packageMode = "signed"; # keeps Apple code signature intact
+    package = null; # the app comes from the cask
+    # The flake turns Zen's updater off (it expects Nix to update Zen); with
+    # the cask, Zen updates itself.
+    policies.DisableAppUpdate = false;
 
     # No telemetry, health reports or studies (Firefox enterprise policies).
     policies.DisableTelemetry = true;
@@ -340,10 +366,32 @@
     };
   };
 
+  # Zen opens the profile pinned to its install folder ("dedicated profiles"),
+  # in an [Install<hash>] section of profiles.ini. The module writes those only
+  # for an app it installs, so this pins the cask's /Applications/Zen.app to the
+  # existing profile; without it Zen would start a new, empty one.
+  # 6ED35B3CA1B5D3AF = CityHash64 of "/Applications/Zen.app/Contents/MacOS"
+  # (UTF-16LE), the module's own method (hm-module/package.nix).
+  home.file."${config.programs.zen-browser.configPath}/profiles.ini".text = lib.mkForce ''
+    [General]
+    StartWithLastProfile=1
+    Version=2
+
+    [Profile0]
+    Default=1
+    IsRelative=1
+    Name=default
+    Path=Profiles/default
+
+    [Install6ED35B3CA1B5D3AF]
+    Default=Profiles/default
+    Locked=1
+  '';
+
   # Settings macOS keeps per Mac (the ByHost files). nix-darwin's controlcenter
   # options write these under the wrong file name, so they live here.
   # Menu bar items take effect at the next login (no ControlCenter restart, so
-  # the 19:00 update doesn't flicker the menu bar).
+  # an update doesn't flicker the menu bar).
   targets.darwin.currentHostDefaults = {
     "com.apple.controlcenter" = {
       # 2 = show when active, 8 = don't show; this Mac's values.

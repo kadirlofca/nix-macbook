@@ -27,16 +27,16 @@ Everything to do on a new Mac, in order. The config handles the rest
 - [ ] **Log out and back in** (keyboard, trackpad and menu bar settings apply at
       login; FluidVoice starts then)
 - [ ] Open Ghostty and run `update` once. It sets the Lock Screen password delay,
-      which needs your password, and confirms the update job works
-      (`=== update ok ===`)
+      which needs your password, and confirms `update` works
 
 ## 3. Permissions (System Settings › Privacy & Security)
 
-- [ ] **App Management**: add **Ghostty** and **/bin/bash** (+, then ⇧⌘G and
-      type `/bin/bash`). Updates replace Zen's app, which macOS allows only
-      to programs listed here: Ghostty for `update`, /bin/bash for the 19:00 run
+- [ ] **App Management**: add **Ghostty**. Only `brew upgrade --cask` (for
+      Blender and Yubico Authenticator) replaces apps from the terminal;
+      `update` never does
 - [ ] **OmniWM**: "System & App Protection Override" (formerly Accessibility)
-      and Input Monitoring
+      and Input Monitoring; in OmniWM's settings turn on **Start at login**,
+      then allow it under **General › Login Items**
 - [ ] **FluidVoice**: Microphone and "System & App Protection Override"
 - [ ] **Location Services › System Services › Setting time zone**: on
 - [ ] Allow or deny the firewall's per-app prompts as they come
@@ -87,5 +87,3 @@ Everything to do on a new Mac, in order. The config handles the rest
 - [ ] Dock on the right, menu bar hides itself, OmniWM tiles new windows
 - [ ] Zen opens with uBlock Origin, AdBlocker for YouTube, Auto Tab
       Discard and iCloud Passwords installed
-- [ ] The next evening, `/var/log/nix-macbook/update-DATE.log` shows the 19:00
-      update ran
