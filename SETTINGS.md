@@ -27,7 +27,7 @@ kadir-macbook
 ├── Default apps: Ghostty (scripts), Zen (web, set once) ............ darwin.nix
 ├── Apps
 │   ├── Homebrew casks (all GUI apps; never upgraded by a switch) .... darwin.nix
-│   ├── OmniWM (cask; starts at login through its own setting) ...... darwin.nix
+│   ├── OmniWM (cask), started at login ............................. darwin.nix
 │   │   └── its settings ...................................... omniwm/*.luau
 │   ├── Zen (app: cask): extensions and their settings, policies, prefs,
 │   │   containers, spaces, search .................................. home.nix
@@ -37,7 +37,7 @@ kadir-macbook
 └── Background jobs
     ├── Cleanup (Sunday 03:00); updates are manual (`update`) ....... darwin.nix
     ├── Blocker, its guardian and daily lists ......................... blocker/
-    └── mac-settings at login and when an update changes it ........ darwin.nix
+    └── mac-settings and OmniWM at login ............................ darwin.nix
 
 On GitHub (.github/workflows): build.yml builds every push; update.yml
 updates flake.lock daily and commits it only if it builds.

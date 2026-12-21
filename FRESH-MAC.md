@@ -35,8 +35,7 @@ Everything to do on a new Mac, in order. The config handles the rest
       Blender and Yubico Authenticator) replaces apps from the terminal;
       `update` never does
 - [ ] **OmniWM**: "System & App Protection Override" (formerly Accessibility)
-      and Input Monitoring; in OmniWM's settings turn on **Start at login**,
-      then allow it under **General › Login Items**
+      and Input Monitoring
 - [ ] **FluidVoice**: Microphone and "System & App Protection Override"
 - [ ] **Location Services › System Services › Setting time zone**: on
 - [ ] Allow or deny the firewall's per-app prompts as they come

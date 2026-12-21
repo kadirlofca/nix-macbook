@@ -65,7 +65,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, blocker jobs, firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
 | Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
 | mac-settings | at login, and when an update changes it (its values, its code, or the compiler it is built with) | display, keyboard backlight, Night Shift, charge limit, Finder favorite, resolution, Continuity Camera | `/tmp/mac-settings.log` | `darwin.nix`, `tools/mac-settings.m` |
-| OmniWM | at login (its own "Start at login" setting) | window manager | | `darwin.nix` (cask) |
+| OmniWM | at login (launchd agent `omniwm`) | window manager | | `darwin.nix` |
 | FluidVoice | at login (its own setting, set by the config) | dictation, no window | | `darwin.nix` |
 
 Missed times (Mac asleep) run on wake. Logs are in `/var/log/nix-macbook/`

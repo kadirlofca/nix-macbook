@@ -56,4 +56,4 @@ Control Center layout, Xcode, DaVinci Resolve.
 Display auto-brightness, keyboard backlight, Night Shift, the 85% charge limit, display resolution,
 Continuity Camera and the Finder sidebar favorite are re-applied at every login, and when an update
 changes mac-settings (often after a compiler update in nixpkgs). Changes made in System Settings last
-until then. OmniWM starts at login through its own "Start at login" setting and updates itself.
+until then. OmniWM is started at login by the config (leave its own "Start at login" off) and updates itself.

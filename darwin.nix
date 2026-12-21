@@ -121,9 +121,9 @@ in
       # Zen browser. Configured by the zen-browser module in home.nix
       # (policies, extensions, containers, spaces); updates itself.
       "zen"
-      # OmniWM: tiling window manager (github.com/OmniNull/OmniWM). Starts by its
-      # own "Start at login" (FRESH-MAC.md); updates itself. Its settings are in
-      # omniwm/ in this repo (home.nix). Also links omniwmctl into the PATH.
+      # OmniWM: tiling window manager (github.com/OmniNull/OmniWM). Started at
+      # login by launchd.user.agents.omniwm below; updates itself. Its settings
+      # are in omniwm/ in this repo (home.nix). Also links omniwmctl into the PATH.
       "omniwm"
       # VPN. Its DNS is pointed at the website blocker by the guardian
       # (blocker/). An installer package, like microsoft-teams: a first install
@@ -539,6 +539,19 @@ in
   # System Services > Setting time zone), colour temperature 50%. Charge limit
   # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
   # removed). Display: "Default" resolution. Continuity Camera: off. Output: /tmp/mac-settings.log.
+  # OmniWM at login. Its own "Start at login" switch (SMAppService) keeps its
+  # state in macOS's login-items database, which no config can set; a launchd
+  # agent is the declarative equivalent. Leave OmniWM's own switch off, or it
+  # is started twice (the second launch just brings the running one forward).
+  launchd.user.agents.omniwm.serviceConfig = {
+    ProgramArguments = [
+      "/usr/bin/open"
+      "-a"
+      "/Applications/OmniWM.app"
+    ];
+    RunAtLoad = true;
+  };
+
   launchd.user.agents.mac-settings = {
     command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-brightness 0.0625 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
     serviceConfig = {
