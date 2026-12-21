@@ -41,6 +41,28 @@
   };
 
   # direnv's hooks need home-manager to manage the shell
+  # LM Studio's command-line tool (lms: server start, ls, get). LM Studio would
+  # add this to ~/.zshrc itself, but home-manager owns that file.
+  home.sessionPath = [ "${config.home.homeDirectory}/.lmstudio/bin" ];
+
+  # opencode: coding agent in the terminal, from nixpkgs (updated with the
+  # flake, so its own updater is off). Provider "lmstudio" is LM Studio's local
+  # server (start it in LM Studio's Developer tab, or `lms server start`).
+  # Add each downloaded model under models by the id `lms ls` shows; load it
+  # in LM Studio with a context length of 32k or more.
+  programs.opencode = {
+    enable = true;
+    settings = {
+      autoupdate = false;
+      provider.lmstudio = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "LM Studio (local)";
+        options.baseURL = "http://127.0.0.1:1234/v1";
+        models = { };
+      };
+    };
+  };
+
   programs.zsh = {
     enable = true;
     # Applies the config: pulls what's on GitHub, then switches. Updates are
