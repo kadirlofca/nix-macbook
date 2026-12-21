@@ -50,7 +50,7 @@ let
   '';
 
   # Settings with no preferences file: keyboard backlight, Night Shift, charge
-  # limit. See tools/mac-settings.m and the agent near the end.
+  # limit. See tools/mac-settings.m; run at every switch (postActivation).
   macSettings = pkgs.runCommandCC "mac-settings" { } ''
     mkdir -p $out/bin
     $CC -Wall -fobjc-arc -framework Foundation -framework CoreGraphics -framework CoreServices -framework AVFoundation \
@@ -481,25 +481,35 @@ in
       done
     fi
 
-    # Zen as the default browser, once. macOS asks you to confirm the http/https
-    # change (it always does, by design), so this runs only on the first switch
-    # that finds Zen, leaves a marker, and never overrides a later choice of yours.
-    marker=/var/db/nix-macbook.default-browser-set
+    # Settings with no preferences file (tools/mac-settings.m), as you, at
+    # every switch. Display: no automatic brightness. Keyboard: adjusts in low
+    # light, brightness 1/16 (the lowest step of the brightness keys above
+    # off), off after 5 s without input. Night Shift: sunset to sunrise (needs
+    # Location Services for System Services > Setting time zone), colour
+    # temperature 50%. Charge limit 85% (macOS 26.4+). Finder sidebar:
+    # ~/Projects in Favorites. Display: "Default" resolution. Continuity
+    # Camera: off.
+    as_primary_user ${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 \
+      --keyboard-brightness 0.0625 --keyboard-idle-dim 5 --night-shift sunset \
+      --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects \
+      --display-resolution default --continuity-camera 0 \
+      || warn "mac-settings (display, keyboard, Night Shift, charge limit, Finder favorite)"
+
+    # Zen as the default browser, at every switch where it isn't. macOS asks
+    # you to confirm a browser change (always, by design), so the dialog
+    # appears only when something else had become the default.
     zen=/Applications/Zen.app # the Homebrew cask
-    if [ ! -e "$marker" ] && [ -d "$zen" ]; then
+    if [ -d "$zen" ] && ! as_primary_user ${pkgs.duti}/bin/duti -d http 2>/dev/null | grep -qx app.zen-browser.zen; then
       as_primary_user /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$zen" \
         || warn "registering Zen"
       # URL schemes take no role argument (with one, duti reads them as file types
       # and fails with error -50); file types need one.
-      browser_ok=1
       for scheme in http https; do
-        as_primary_user ${pkgs.duti}/bin/duti -s app.zen-browser.zen "$scheme" || browser_ok=0
+        as_primary_user ${pkgs.duti}/bin/duti -s app.zen-browser.zen "$scheme" || warn "Zen as the $scheme browser"
       done
       for type in public.html public.xhtml .html .htm; do
         as_primary_user ${pkgs.duti}/bin/duti -s app.zen-browser.zen "$type" all || true
       done
-      # Only a successful run is final; otherwise the next switch tries again.
-      if [ "$browser_ok" = 1 ]; then touch "$marker"; fi
     fi
   '';
 
@@ -525,13 +535,6 @@ in
     };
   };
 
-  # Display, keyboard backlight, Night Shift and charge limit, at every login and
-  # whenever a switch changes this agent (its values, or the program's store path). Display: no automatic brightness.
-  # Keyboard: adjusts in low light, brightness 1/16 (the lowest step of the
-  # brightness keys above off), off after 5 s without input. Night Shift: sunset to sunrise (needs Location Services for
-  # System Services > Setting time zone), colour temperature 50%. Charge limit
-  # 85% (macOS 26.4+). Finder sidebar: ~/Projects in Favorites (added back if
-  # removed). Display: "Default" resolution. Continuity Camera: off. Output: /tmp/mac-settings.log.
   # OmniWM at login. Its own "Start at login" switch (SMAppService) keeps its
   # state in macOS's login-items database, which no config can set; a launchd
   # agent is the declarative equivalent. Leave OmniWM's own switch off, or it
@@ -543,15 +546,6 @@ in
       "/Applications/OmniWM.app"
     ];
     RunAtLoad = true;
-  };
-
-  launchd.user.agents.mac-settings = {
-    command = "${macSettings}/bin/mac-settings --display-auto 0 --keyboard-auto 1 --keyboard-brightness 0.0625 --keyboard-idle-dim 5 --night-shift sunset --night-shift-strength 0.5 --charge-limit 85 --finder-favorite ${home}/Projects --display-resolution default --continuity-camera 0";
-    serviceConfig = {
-      RunAtLoad = true;
-      StandardOutPath = "/tmp/mac-settings.log";
-      StandardErrorPath = "/tmp/mac-settings.log";
-    };
   };
 
   home-manager = {

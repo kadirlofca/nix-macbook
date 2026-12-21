@@ -37,15 +37,15 @@ kadir-macbook
 └── Background jobs
     ├── Cleanup (Sunday 03:00); updates are manual (`update`) ....... darwin.nix
     ├── Blocker, its guardian and daily lists ......................... blocker/
-    └── mac-settings and OmniWM at login ............................ darwin.nix
+    └── OmniWM at login ............................................. darwin.nix
 
 On GitHub (.github/workflows): build.yml builds every push; update.yml
 updates flake.lock daily and commits it only if it builds.
 Schedules of every job: README.md, "Everything that runs on its own".
 ```
 
-Logs: `/var/log/nix-macbook/`, one file per job and day, kept 90 days
-(mac-settings: `/tmp/mac-settings.log`).
+Logs: `/var/log/nix-macbook/`, one file per job and day, kept 90 days.
+mac-settings runs during `update` (darwin.nix) and prints there.
 
 ## Check these after a macOS update
 

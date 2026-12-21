@@ -74,6 +74,10 @@ Everything to do on a new Mac, in order. The config handles the rest
 - [ ] **Lock screen clock**: font and weight (Wallpaper › Clock Appearance)
 - [ ] **Notifications from iPhone**: "Allow notifications from iPhone" and sounds
 - [ ] **Control Center**: arrange it as you like
+- [ ] **Menu bar icons of apps** (System Settings › Menu Bar › Menu Bar
+      Controls): turn off Docker, FluidVoice, LM Studio, OmniWM and Yubico
+      Authenticator. macOS keeps these switches in a protected store no config
+      can write
 - [ ] **Work VPN or tools**: if a work site or tool doesn't load, it may be
       blocked: add its domain to `blocker/allowed-domains.txt`, commit, `update`
 - [ ] If needed: **Xcode** (App Store), **DaVinci Resolve** (Blackmagic's site)

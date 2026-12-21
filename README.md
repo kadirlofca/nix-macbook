@@ -62,18 +62,21 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
 | Cleanup (`nix-gc`) | Sunday 03:00 (stopped after 3 h) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `darwin.nix` |
 | Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
-| Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, blocker jobs, firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
+| Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, the firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
 | Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
-| mac-settings | at login, and when an update changes it (its values, its code, or the compiler it is built with) | display, keyboard backlight, Night Shift, charge limit, Finder favorite, resolution, Continuity Camera | `/tmp/mac-settings.log` | `darwin.nix`, `tools/mac-settings.m` |
 | OmniWM | at login (launchd agent `omniwm`) | window manager | | `darwin.nix` |
 | FluidVoice | at login (its own setting, set by the config) | dictation, no window | | `darwin.nix` |
 
-Missed times (Mac asleep) run on wake. Logs are in `/var/log/nix-macbook/`
-(except mac-settings), one file per job and day, kept 90 days. Each update
-re-applies every setting, so changes made by hand in System Settings to
-something this config manages are undone by the next update. mac-settings'
-values are the exception: they come back at the next login, or at an update
-that changes mac-settings.
+Missed times (Mac asleep) run on wake. Logs are in `/var/log/nix-macbook/`,
+one file per job and day, kept 90 days.
+
+**`update` puts the Mac back to the config.** Every update re-applies every
+setting the config manages, including the ones `tools/mac-settings.m` sets
+and Zen as the default browser (macOS asks you to confirm that one, only when
+something else had become the default), and turns the blocker's jobs back on.
+Changes made by hand in System Settings to something the config manages last
+until the next `update`. Nothing else reverts them on a schedule; the
+blocker's guardian is the one exception, by design.
 
 State the jobs keep, for troubleshooting:
 
@@ -118,10 +121,12 @@ Change them like any other setting: edit, commit, `update`. There is no
 on/off switch; what keeps it on:
 
 - **Guardian** (every minute, and at once when network settings change): sets
-  every network service's DNS back to `127.0.0.1`, restarts stopped or edited
-  blocker jobs, re-enables the firewall rule. If the guardian itself is
-  stopped, the next update or restart starts it again. Logged to
+  every network service's DNS back to `127.0.0.1`, re-enables the firewall
+  rule and Mullvad's DNS setting. Logged to
   `/var/log/nix-macbook/dns-blocker-DATE.log`.
+- **`update`**: turns every blocker job back on, whether it was stopped,
+  disabled, or its job file edited or removed, and runs the guardian. A
+  stopped job also comes back at the next restart.
 - **Firewall (pf)**: DNS sent anywhere but this Mac (ports 53, 853, 8853) is
   dropped, except from the blocker itself, so apps can't ask another server.
   Zen's own DNS over HTTPS is off and locked.

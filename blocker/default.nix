@@ -8,8 +8,10 @@
 #
 # Made hard to switch off on a whim (README.md, "Website blocking"):
 # - dns-guardian, every minute and whenever network settings change, sets
-#   every network service's DNS back to 127.0.0.1, reloads stopped or removed
-#   jobs, and re-enables the firewall rule below.
+#   every network service's DNS back to 127.0.0.1, re-enables the firewall
+#   rule below and Mullvad's DNS setting.
+# - Every `update` turns the blocker's jobs back on (stopped, disabled, or
+#   their job file edited or removed) and runs the guardian.
 # - The firewall (pf) drops plain DNS, DNS over TLS and DNSCrypt sent anywhere
 #   but this Mac, except by dnscrypt-proxy itself (and root), so apps can't
 #   ask another DNS server directly.
@@ -32,7 +34,7 @@ let
   uid = config.ids.uids._dnscrypt-proxy;
   gid = config.ids.gids._dnscrypt-proxy;
 
-  # The blocker's jobs, which the guardian keeps running.
+  # The blocker's jobs, which every update turns back on (activation below).
   daemons = [
     "dnscrypt-proxy"
     "dns-guardian"
@@ -151,31 +153,6 @@ let
   guardian = pkgs.writeShellScriptBin "dns-guardian" ''
     ${common}
     ${onlineCheck}
-    # Jobs: reloaded if stopped, disabled, or their file edited or removed.
-    # Not itself: stopping its own job here would end this run before it could
-    # start it again. Every update starts it (activation below).
-    # Each job is compared with this generation's own job file, not
-    # /run/current-system: an update runs the new guardian before it points
-    # /run/current-system at the new generation.
-    for entry in ${
-      lib.concatMapStringsSep " " (
-        job: "${job}=${config.environment.launchDaemons."org.nixos.${job}.plist".source}"
-      ) (lib.remove "dns-guardian" daemons)
-    }; do
-      job=''${entry%%=*}
-      ref=''${entry#*=}
-      plist=/Library/LaunchDaemons/org.nixos.$job.plist
-      launchctl enable system/org.nixos.$job
-      if ! cmp -s "$ref" "$plist"; then
-        launchctl bootout system/org.nixos.$job 2>/dev/null
-        install -m 644 -o root -g wheel "$ref" "$plist"
-        log "guardian: $job's job file was changed or removed; restored"
-      fi
-      if ! launchctl print system/org.nixos.$job >/dev/null 2>&1; then
-        launchctl bootstrap system "$plist" && log "guardian: $job was stopped; started"
-      fi
-    done
-
     # Captive portal mode (dns-portal): DNS from the network for up to 5
     # minutes, ended early as soon as the internet works.
     portal=/var/run/dns-blocker.portal-until
@@ -330,10 +307,16 @@ in
       echo "$sum" > ${state}/settings.sum
     fi
     pfctl -a com.apple/250.dns-blocker -f ${etc}/pf.conf 2>&1 | grep -v '^No ALTQ\|ALTQ related\|^$' || true
-    # The guardian runs again even if it was stopped (it doesn't restart
-    # itself), then checks everything now.
-    launchctl enable system/org.nixos.dns-guardian
-    launchctl bootstrap system /Library/LaunchDaemons/org.nixos.dns-guardian.plist 2>/dev/null || true
+    # Every update turns the blocker's jobs back on: enabled, loaded and running.
+    # (nix-darwin has already put back any job file that was edited or removed;
+    # it doesn't reload a job that was only stopped or disabled.) Then the
+    # guardian checks DNS, the firewall rule and Mullvad now.
+    for job in ${lib.concatStringsSep " " daemons}; do
+      launchctl enable system/org.nixos.$job
+      launchctl print system/org.nixos.$job >/dev/null 2>&1 \
+        || launchctl bootstrap system /Library/LaunchDaemons/org.nixos.$job.plist \
+        || echo "warning: starting $job failed" >&2
+    done
     launchctl kickstart system/org.nixos.dns-guardian 2>/dev/null || true
   '';
 }

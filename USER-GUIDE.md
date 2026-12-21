@@ -41,8 +41,8 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - Repo: always `~/Projects/nix-macbook` (`update` and the config expect it there).
 - Cleanup: Sundays at 03:00 (old versions, caches).
 - Git fetches GitHub over HTTPS and pushes over SSH.
-- Zen is set as the default browser once, on the first setup (macOS asks you to
-  confirm). After that the config leaves your choice alone.
+- Zen is the default browser. If another browser has become the default,
+  the next `update` sets Zen back; macOS asks you to confirm.
 - Mullvad VPN: its DNS is the website blocker, so blocked sites stay blocked
   while connected. Its own ad/tracker blocking switches have no effect.
 - Ghostty opens `.command`/`.tool` scripts and executables, as Terminal did.
@@ -54,6 +54,5 @@ Docker's memory and disk limits,
 Control Center layout, Xcode, DaVinci Resolve.
 
 Display auto-brightness, keyboard backlight, Night Shift, the 85% charge limit, display resolution,
-Continuity Camera and the Finder sidebar favorite are re-applied at every login, and when an update
-changes mac-settings (often after a compiler update in nixpkgs). Changes made in System Settings last
-until then. OmniWM is started at login by the config (leave its own "Start at login" off) and updates itself.
+Continuity Camera and the Finder sidebar favorite are re-applied at every `update`, like every other
+setting. Changes made in System Settings last until then. OmniWM is started at login by the config (leave its own "Start at login" off) and updates itself.
