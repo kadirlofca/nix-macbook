@@ -91,7 +91,7 @@ in
       # login by launchd.user.agents.omniwm below; updates itself. Its settings
       # are in omniwm/ in this repo (home.nix). Also links omniwmctl into the PATH.
       "omniwm"
-      # VPN. Its DNS is pointed at the website blocker by the guardian
+      # VPN. Its DNS is pointed at the website blocker at every update
       # (blocker/). An installer package, like microsoft-teams: a first install
       # asks for your password. Both update themselves.
       "mullvad-vpn"

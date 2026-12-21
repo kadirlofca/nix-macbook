@@ -62,8 +62,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | Input update (GitHub) | daily 13:00 New York (14:00 summer) | updates `flake.lock`, builds it, commits only if it built | GitHub Actions; failures emailed | `.github/workflows/update.yml` |
 | Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
 | Nix garbage collection (Determinate) | when the disk runs low | frees store paths nothing uses | | `darwin.nix` (`determinateNix`) |
-| Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
-| Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, the firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
+| Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `/var/lib/dnscrypt-proxy/dnscrypt-proxy.log` | `blocker/` |
 | Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
 | OmniWM | at login (launchd agent `omniwm`) | window manager | | `darwin.nix` |
 | FluidVoice | at login (its own setting, set by the config) | dictation, no window | | `darwin.nix` |
@@ -76,8 +75,7 @@ setting the config manages, including the ones `tools/mac-settings.m` sets
 and Zen as the default browser (macOS asks you to confirm that one, only when
 something else had become the default), and turns the blocker's jobs back on.
 Changes made by hand in System Settings to something the config manages last
-until the next `update`. Nothing else reverts them on a schedule; the
-blocker's guardian is the one exception, by design.
+until the next `update`. Nothing reverts them on a schedule.
 
 State the jobs keep, for troubleshooting:
 
@@ -119,33 +117,31 @@ that keep no logs. The lists download daily at 12:00 (HaGeZi, ~740,000 domains).
 | `blocker/allowed-domains.txt` | Never blocked |
 
 Change them like any other setting: edit, commit, `update`. There is no
-on/off switch; what keeps it on:
+on/off switch: the config is the only control, and every `update` applies it
+at once:
 
-- **Guardian** (every minute, and at once when network settings change): sets
-  every network service's DNS back to `127.0.0.1`, re-enables the firewall
-  rule and Mullvad's DNS setting. Logged to
-  `/var/log/nix-macbook/dns-blocker-DATE.log`.
-- **`update`**: turns every blocker job back on, whether it was stopped,
-  disabled, or its job file edited or removed, and runs the guardian. A
-  stopped job also comes back at the next restart.
-- **Firewall (pf)**: DNS sent anywhere but this Mac (ports 53, 853, 8853) is
-  dropped, except from the blocker itself, so apps can't ask another server.
-  Zen's own DNS over HTTPS is off and locked.
+- **The Mac's DNS** is `127.0.0.1` on Wi-Fi and Thunderbolt Bridge
+  (`networking.dns`). A network service not listed in `blocker/default.nix`
+  (USB Ethernet, iPhone) uses its network's DNS until it is added.
+- **The blocker's jobs** are turned back on, whether they were stopped,
+  disabled, or their job file edited or removed.
 - **Mullvad VPN** (installed by the config): its DNS is set to the blocker, so
   blocking stays on while connected. Mullvad's own DNS content blocking is off
-  as a result; the blocker does that job. Don't change its DNS setting; the
-  guardian sets it back.
+  as a result; the blocker does that job.
+- **Zen's** own DNS over HTTPS is off and locked, so Zen asks the blocker too.
 
-**Hotel or café Wi-Fi with a login page**: `sudo dns-portal`. It only works
-while the internet doesn't, and lasts until you're online or 5 minutes.
+Anything changed by hand (DNS in System Settings, a stopped job) lasts until
+the next `update`. Problems are logged to
+`/var/log/nix-macbook/dns-blocker-DATE.log`.
 
-**Break glass** (the blocker itself is broken and you're offline): stop the
-guardian, remove the firewall rule and use the network's DNS until the next
-update or restart (both put everything back):
+**Hotel or café Wi-Fi with a login page**: `sudo dns-portal`, and keep its
+window open. It only works while the internet doesn't; DNS comes from the
+network until you're online, 5 minutes pass, or you press Ctrl-C.
+
+**Break glass** (the blocker itself is broken and you're offline): use the
+network's DNS until the next `update`:
 
 ```sh
-sudo launchctl bootout system/org.nixos.dns-guardian
-sudo pfctl -a com.apple/250.dns-blocker -F rules
 sudo networksetup -setdnsservers Wi-Fi Empty   # and any other service in use
 sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 ```

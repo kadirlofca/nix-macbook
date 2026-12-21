@@ -6,112 +6,25 @@
 #   blocked-domains.txt  your own additions (YouTube, Discord, Twitch, Kick)
 #   allowed-domains.txt  never blocked (Mullvad)
 #
-# Made hard to switch off on a whim (README.md, "Website blocking"):
-# - dns-guardian, every minute and whenever network settings change, sets
-#   every network service's DNS back to 127.0.0.1, re-enables the firewall
-#   rule below and Mullvad's DNS setting.
-# - Every `update` turns the blocker's jobs back on (stopped, disabled, or
-#   their job file edited or removed) and runs the guardian.
-# - The firewall (pf) drops plain DNS, DNS over TLS and DNSCrypt sent anywhere
-#   but this Mac, except by dnscrypt-proxy itself (and root), so apps can't
-#   ask another DNS server directly.
-# Changing it is a normal config change: edit these files, commit, `update`.
+# There is no on/off switch: the config is the only control. Every `update`
+# applies it: the Mac's DNS (networking.dns), Mullvad's DNS, the lists, and
+# the resolver itself. Anything changed by hand lasts until the next update.
 {
-  config,
   lib,
   pkgs,
   user,
   ...
 }:
 let
-  etc = "/etc/dns-blocker";
   state = "/var/lib/dns-blocker";
-  # One file per day, like the other jobs' logs (deleted after 90 days).
+  # One file per day, like the other logs (deleted after 90 days at update).
   log = "/var/log/nix-macbook/dns-blocker-$(date +%F).log";
-  resolverLog = "/var/log/nix-macbook/dnscrypt-proxy.log";
-  dnscrypt = pkgs.dnscrypt-proxy;
-  # nix-darwin's ids for _dnscrypt-proxy (modules/misc/ids.nix).
-  uid = config.ids.uids._dnscrypt-proxy;
-  gid = config.ids.gids._dnscrypt-proxy;
-
-  # The blocker's jobs, which every update turns back on (activation below).
-  daemons = [
-    "dnscrypt-proxy"
-    "dns-guardian"
-    "dns-blocker-lists"
-  ];
-
-  settings = {
-    listen_addresses = [
-      "127.0.0.1:53"
-      "[::1]:53"
-    ];
-    # Starts as root to listen on port 53, then switches to this user.
-    user_name = "_dnscrypt-proxy";
-    # Resolvers from the public list that use DNSSEC, keep no logs and don't
-    # filter (blocking is done here). IPv6 resolvers off: not every network
-    # has IPv6.
-    ipv4_servers = true;
-    ipv6_servers = false;
-    dnscrypt_servers = true;
-    doh_servers = true;
-    require_dnssec = true;
-    require_nolog = true;
-    require_nofilter = true;
-    # Used only to fetch the resolver list before any resolver works.
-    bootstrap_resolvers = [
-      "9.9.9.11:53"
-      "1.1.1.1:53"
-    ];
-    ignore_system_dns = true;
-    block_unqualified = true;
-    block_undelegated = true;
-    cache = true;
-    blocked_names.blocked_names_file = "${state}/blocked.txt";
-    allowed_names.allowed_names_file = "${etc}/allowed-domains.txt";
-    # Answered without asking a resolver, so macOS can still detect a hotel or
-    # café login page (a captive portal) before the internet works.
-    captive_portals.map_file = "${etc}/captive-portals.txt";
-    sources.public-resolvers = {
-      urls = [
-        "https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md"
-        "https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md"
-      ];
-      cache_file = "/var/lib/dnscrypt-proxy/public-resolvers.md";
-      minisign_key = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
-      refresh_delay = 73;
-    };
-  };
-
-  # Plain DNS (53), DNS over TLS/QUIC (853) and DNSCrypt's other port (8853)
-  # may only go to this Mac, for every user but root (0) and _dnscrypt-proxy
-  # (${toString uid}). "0 >< ${toString uid}" is 1 to ${toString (uid - 1)}.
-  pfRules = ''
-    table <dns_local> const { 127.0.0.0/8, ::1 }
-    block drop out quick proto { tcp, udp } from any to ! <dns_local> port { 53, 853, 8853 } user 0 >< ${toString uid}
-    block drop out quick proto { tcp, udp } from any to ! <dns_local> port { 53, 853, 8853 } user > ${toString uid}
-  '';
-
-  # A request that only works with a working internet connection, without
-  # DNS: Apple's captive portal check, by IP address.
-  onlineCheck = ''
-    online() {
-      /usr/bin/curl -s -m 4 --resolve captive.apple.com:80:17.253.109.201 \
-        http://captive.apple.com/hotspot-detect.html 2>/dev/null | grep -q Success
-    }
-  '';
 
   common = ''
     export PATH=/usr/bin:/bin:/usr/sbin:/sbin
     mkdir -p /var/log/nix-macbook
     log() { echo "$(date '+%F %T') $*" >> ${log}; }
-    services() { networksetup -listallnetworkservices | tail -n +2 | sed 's/^\*//'; }
     flush_dns() { dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true; }
-    # dnscrypt-proxy's own log (mostly server checks at start): emptied past
-    # 1 MB, at its start and by the daily list job.
-    trim_log() {
-      [ "$(stat -f %z ${resolverLog} 2>/dev/null || echo 0)" -lt 1000000 ] || : > ${resolverLog}
-    }
   '';
 
   # Downloads the lists (unless --combine), then joins them with your own list
@@ -121,7 +34,7 @@ let
     ${common}
     set -u
     mkdir -p ${state}/lists
-    urls() { sed 's/#.*//; s/[[:space:]]//g' ${etc}/blocklists.txt | grep .; }
+    urls() { sed 's/#.*//; s/[[:space:]]//g' ${./blocklists.txt} | grep .; }
     file() { echo "${state}/lists/$(echo "$1" | shasum | cut -c1-12)-$(basename "$1")"; }
     if [ "''${1:-}" != --combine ]; then
       for url in $(urls); do
@@ -135,14 +48,13 @@ let
         fi
       done
     fi
-    trim_log
     out=$(mktemp ${state}/blocked.XXXXXX)
     {
       for url in $(urls); do
         f=$(file "$url")
         if [ -f "$f" ]; then cat "$f"; else log "lists: not downloaded yet: $url"; fi
       done
-      cat ${etc}/blocked-domains.txt
+      cat ${./blocked-domains.txt}
     } | sed 's/#.*//; s/[[:space:]]//g' | grep . | LC_ALL=C sort -u > "$out"
     chmod 644 "$out"
     mv -f "$out" ${state}/blocked.txt
@@ -150,119 +62,112 @@ let
     launchctl kill SIGHUP system/org.nixos.dnscrypt-proxy 2>/dev/null || true
   '';
 
-  guardian = pkgs.writeShellScriptBin "dns-guardian" ''
-    ${common}
-    ${onlineCheck}
-    # Captive portal mode (dns-portal): DNS from the network for up to 5
-    # minutes, ended early as soon as the internet works.
-    portal=/var/run/dns-blocker.portal-until
-    if [ -f $portal ]; then
-      if [ "$(cat $portal)" -gt "$(date +%s)" ] && ! online; then exit 0; fi
-      rm -f $portal
-      log "guardian: captive portal mode over"
-    fi
-
-    # Every network service, including ones added later (USB Ethernet, iPhone).
-    fixed=0
-    while IFS= read -r svc; do
-      cur=$(networksetup -getdnsservers "$svc" | tr '\n' ' ')
-      if [ "$cur" != "127.0.0.1 ::1 " ]; then
-        networksetup -setdnsservers "$svc" 127.0.0.1 ::1
-        log "guardian: DNS for $svc was \"$cur\"; set back to 127.0.0.1"
-        fixed=1
-      fi
-    done < <(services)
-    [ $fixed = 1 ] && flush_dns
-
-    # Firewall rule (pf). Apple's /etc/pf.conf loads anchors under com.apple/*.
-    if ! pfctl -s info 2>/dev/null | grep -q 'Status: Enabled'; then
-      pfctl -E >/dev/null 2>&1 && log "guardian: pf was off; enabled"
-    fi
-    if ! pfctl -a com.apple/250.dns-blocker -s rules 2>/dev/null | grep -q 'port'; then
-      pfctl -a com.apple/250.dns-blocker -f ${etc}/pf.conf 2>/dev/null \
-        && log "guardian: DNS firewall rule was missing; loaded"
-    fi
-
-    # Mullvad VPN, if installed: its DNS is this blocker.
-    m="/Applications/Mullvad VPN.app/Contents/Resources/mullvad"
-    if [ -x "$m" ] && ! "$m" dns get 2>/dev/null | grep -q '127\.0\.0\.1'; then
-      "$m" dns set custom 127.0.0.1 >/dev/null 2>&1 && log "guardian: Mullvad's DNS set to 127.0.0.1"
-    fi
-    exit 0
-  '';
-
-  # For a hotel or café Wi-Fi whose login page needs the network's own DNS.
-  # Refused while the internet works; lasts 5 minutes at most.
+  # For a hotel or café Wi-Fi whose login page needs the network's own DNS:
+  # DNS from the network until the internet works (5 minutes at most), then
+  # back to the blocker. Refused while the internet works.
   portal = pkgs.writeShellScriptBin "dns-portal" ''
     ${common}
-    ${onlineCheck}
     if [ "$(id -u)" != 0 ]; then echo "Run it with sudo: sudo dns-portal"; exit 1; fi
+    # Apple's captive portal check, by IP address: works only once you're online.
+    online() {
+      curl -s -m 4 --resolve captive.apple.com:80:17.253.109.201 \
+        http://captive.apple.com/hotspot-detect.html 2>/dev/null | grep -q Success
+    }
     if online; then
       echo "The internet works, so there's no login page to reach. Nothing changed."
       exit 1
     fi
-    echo $(( $(date +%s) + 300 )) > /var/run/dns-blocker.portal-until
-    pfctl -a com.apple/250.dns-blocker -F rules 2>/dev/null
+    services() { networksetup -listallnetworkservices | tail -n +2 | sed 's/^\*//'; }
+    restore() {
+      while IFS= read -r svc; do networksetup -setdnsservers "$svc" 127.0.0.1 ::1; done < <(services)
+      flush_dns
+      log "portal: over; DNS back to the blocker"
+      echo "Blocking is back on."
+    }
+    trap restore EXIT
     while IFS= read -r svc; do networksetup -setdnsservers "$svc" Empty; done < <(services)
     flush_dns
-    log "portal: captive portal mode on (5 minutes at most)"
+    log "portal: on"
     echo "DNS now comes from this network, so its login page can load."
-    echo "Blocking comes back as soon as you're online, or after 5 minutes."
-  '';
-
-  captivePortals = ''
-    captive.apple.com  17.253.109.201, 17.253.113.202
-    ipv4only.arpa      192.0.0.170, 192.0.0.171
+    echo "Keep this window open. Blocking comes back as soon as you're online, after 5 minutes, or with Ctrl-C."
+    for _ in $(seq 60); do
+      sleep 5
+      online && break
+    done
   '';
 in
 {
-  users.users._dnscrypt-proxy = {
-    inherit uid gid;
-    home = "/var/lib/dnscrypt-proxy";
-    createHome = true;
-    shell = "/usr/bin/false";
-    description = "dnscrypt-proxy (website blocking)";
+  # The resolver: nix-darwin's module. It runs as root here, because only root
+  # may listen on 127.0.0.1:53 on macOS; dnscrypt-proxy then switches itself to
+  # the module's _dnscrypt-proxy user (user_name). Its log:
+  # /var/lib/dnscrypt-proxy/dnscrypt-proxy.log. Any settings change, including
+  # the allowlist (read from the store), restarts it at the next update.
+  services.dnscrypt-proxy = {
+    enable = true;
+    settings = {
+      listen_addresses = [
+        "127.0.0.1:53"
+        "[::1]:53"
+      ];
+      user_name = "_dnscrypt-proxy";
+      # Resolvers from the public list that use DNSSEC, keep no logs and don't
+      # filter (blocking is done here). IPv6 resolvers off: not every network
+      # has IPv6.
+      ipv4_servers = true;
+      ipv6_servers = false;
+      dnscrypt_servers = true;
+      doh_servers = true;
+      require_dnssec = true;
+      require_nolog = true;
+      require_nofilter = true;
+      # Used only to fetch the resolver list before any resolver works.
+      bootstrap_resolvers = [
+        "9.9.9.11:53"
+        "1.1.1.1:53"
+      ];
+      ignore_system_dns = true;
+      block_unqualified = true;
+      block_undelegated = true;
+      cache = true;
+      blocked_names.blocked_names_file = "${state}/blocked.txt";
+      allowed_names.allowed_names_file = "${./allowed-domains.txt}";
+      # Answered without asking a resolver, so macOS can still detect a hotel or
+      # café login page (a captive portal) before the internet works.
+      captive_portals.map_file = "${pkgs.writeText "captive-portals.txt" ''
+        captive.apple.com  17.253.109.201, 17.253.113.202
+        ipv4only.arpa      192.0.0.170, 192.0.0.171
+      ''}";
+      sources.public-resolvers = {
+        urls = [
+          "https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md"
+          "https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md"
+        ];
+        cache_file = "/var/lib/dnscrypt-proxy/public-resolvers.md";
+        minisign_key = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+        refresh_delay = 73;
+      };
+    };
   };
-  users.groups._dnscrypt-proxy = {
-    inherit gid;
-    description = "dnscrypt-proxy";
+  launchd.daemons.dnscrypt-proxy.serviceConfig = {
+    UserName = lib.mkForce null;
+    GroupName = lib.mkForce null;
   };
-  users.knownUsers = [ "_dnscrypt-proxy" ];
-  users.knownGroups = [ "_dnscrypt-proxy" ];
+
+  # The Mac's DNS is the blocker, set at every update. A network service not
+  # listed here (USB Ethernet, iPhone) uses its network's DNS until added.
+  networking.knownNetworkServices = [
+    "Wi-Fi"
+    "Thunderbolt Bridge"
+  ];
+  networking.dns = [
+    "127.0.0.1"
+    "::1"
+  ];
 
   environment.systemPackages = [
-    guardian
     lists
     portal
   ];
-
-  # Fixed paths, so editing a list never changes a job's definition.
-  environment.etc = {
-    "dns-blocker/blocklists.txt".source = ./blocklists.txt;
-    "dns-blocker/blocked-domains.txt".source = ./blocked-domains.txt;
-    "dns-blocker/allowed-domains.txt".source = ./allowed-domains.txt;
-    "dns-blocker/dnscrypt-proxy.toml".source =
-      (pkgs.formats.toml { }).generate "dnscrypt-proxy.toml"
-        settings;
-    "dns-blocker/pf.conf".text = pfRules;
-    "dns-blocker/captive-portals.txt".text = captivePortals;
-  };
-
-  launchd.daemons.dnscrypt-proxy = {
-    script = ''
-      ${common}
-      # Before the first download, start with your own list.
-      [ -s ${state}/blocked.txt ] || ${lists}/bin/dns-blocker-lists --combine
-      trim_log
-      exec ${dnscrypt}/bin/dnscrypt-proxy -config ${etc}/dnscrypt-proxy.toml
-    '';
-    serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive = true;
-      StandardOutPath = resolverLog;
-      StandardErrorPath = resolverLog;
-    };
-  };
 
   # Daily at 12:00 (on wake if asleep) and at every boot.
   launchd.daemons.dns-blocker-lists = {
@@ -278,16 +183,6 @@ in
     };
   };
 
-  launchd.daemons.dns-guardian = {
-    command = "${guardian}/bin/dns-guardian";
-    serviceConfig = {
-      RunAtLoad = true;
-      StartInterval = 60;
-      # Network settings saved (System Settings, networksetup): check at once.
-      WatchPaths = [ "/Library/Preferences/SystemConfiguration/preferences.plist" ];
-    };
-  };
-
   # Zen asks the blocker too: its own DNS over HTTPS off, and locked.
   home-manager.users.${user}.programs.zen-browser.policies.DNSOverHTTPS = {
     Enabled = false;
@@ -296,27 +191,29 @@ in
 
   system.activationScripts.postActivation.text = ''
     echo "setting up website blocking..."
-    mkdir -p ${state} /var/lib/dnscrypt-proxy
-    chown _dnscrypt-proxy:_dnscrypt-proxy /var/lib/dnscrypt-proxy
-    # Your own lists apply now; the downloaded ones are kept.
+    mkdir -p ${state}
+    # Your own list applies now (the downloaded ones are kept), reloaded
+    # without a restart. On a fresh Mac the resolver started before this file
+    # existed, so it is restarted once.
+    fresh=0; [ -s ${state}/blocked.txt ] || fresh=1
     ${lists}/bin/dns-blocker-lists --combine
-    # Settings or allowlist changed: restart (lists alone reload above).
-    sum=$(cat ${etc}/dnscrypt-proxy.toml ${etc}/allowed-domains.txt | shasum)
-    if [ "$sum" != "$(cat ${state}/settings.sum 2>/dev/null)" ]; then
+    if [ $fresh = 1 ]; then
       launchctl kickstart -k system/org.nixos.dnscrypt-proxy 2>/dev/null || true
-      echo "$sum" > ${state}/settings.sum
     fi
-    pfctl -a com.apple/250.dns-blocker -f ${etc}/pf.conf 2>&1 | grep -v '^No ALTQ\|ALTQ related\|^$' || true
-    # Every update turns the blocker's jobs back on: enabled, loaded and running.
-    # (nix-darwin has already put back any job file that was edited or removed;
-    # it doesn't reload a job that was only stopped or disabled.) Then the
-    # guardian checks DNS, the firewall rule and Mullvad now.
-    for job in ${lib.concatStringsSep " " daemons}; do
+    # The blocker's jobs back on, if stopped or disabled since the last update
+    # (nix-darwin restores a job file that was edited or removed, but doesn't
+    # reload one that was only stopped).
+    for job in dnscrypt-proxy dns-blocker-lists; do
       launchctl enable system/org.nixos.$job
       launchctl print system/org.nixos.$job >/dev/null 2>&1 \
         || launchctl bootstrap system /Library/LaunchDaemons/org.nixos.$job.plist \
         || echo "warning: starting $job failed" >&2
     done
-    launchctl kickstart system/org.nixos.dns-guardian 2>/dev/null || true
+    # Mullvad VPN, if installed: its DNS is the blocker too.
+    m="/Applications/Mullvad VPN.app/Contents/Resources/mullvad"
+    if [ -x "$m" ] && ! "$m" dns get 2>/dev/null | grep -q '127\.0\.0\.1'; then
+      "$m" dns set custom 127.0.0.1 >/dev/null 2>&1 || echo "warning: setting Mullvad's DNS failed" >&2
+    fi
+    dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true
   '';
 }

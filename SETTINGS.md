@@ -36,7 +36,7 @@ kadir-macbook
 ├── Website blocking for the whole Mac ................................ blocker/
 └── Background jobs
     ├── Nix garbage collection, when the disk runs low (Determinate) . darwin.nix
-    ├── Blocker, its guardian and daily lists ......................... blocker/
+    ├── Blocker and its daily list download ........................... blocker/
     └── OmniWM at login ............................................. darwin.nix
 
 On GitHub (.github/workflows): build.yml builds every push; update.yml
@@ -63,7 +63,7 @@ rename or move them, and nothing fails loudly when it does.
   streaming on battery, Lock Screen password delay
 - Display brightness, keyboard backlight, Night Shift, charge limit, display
   resolution, Continuity Camera (mac-settings)
-- Website blocking: network DNS, pf firewall rule, Mullvad's DNS (guardian)
+- Website blocking: Mullvad's DNS, blocker jobs turned back on
 
 ## Not set by this config
 
