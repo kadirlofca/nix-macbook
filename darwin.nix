@@ -9,46 +9,6 @@ let
   # user and host come from flake.nix (specialArgs).
   home = "/Users/${user}";
 
-  # The background jobs' logs: one file per job and day in /var/log/nix-macbook/,
-  # e.g. cleanup-2026-12-20.log; runs on the same day append to it. Files older
-  # than 90 days are deleted.
-  logsTo = job: ''
-    mkdir -p /var/log/nix-macbook
-    find /var/log/nix-macbook -name '*.log' -mtime +90 -delete
-    log=/var/log/nix-macbook/${job}-$(date +%F).log
-    touch "$log" && chmod 644 "$log"
-    exec > >(tee -a "$log") 2>&1
-  '';
-
-  # Garbage collection, run by the weekly job. Keeps the newest 3 generations of
-  # the system and of home-manager and deletes the rest, then collects
-  # unreferenced store paths, hard-links duplicates and clears Homebrew's cache.
-  nixMacbookGc = pkgs.writeShellScriptBin "nix-macbook-gc" ''
-    export PATH=/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin
-    free_gb() { df -k /System/Volumes/Data | awk 'NR==2 { printf "%.1f", $4 / 1048576 }'; }
-    ${logsTo "cleanup"}
-    echo "=== $(date '+%F %T') · cleanup · $(free_gb) GB free ==="
-    nix-env -p /nix/var/nix/profiles/system --delete-generations +3
-    # home-manager keeps its profile in one of these, depending on the Nix setup.
-    # Your own `nix profile` installs, if any, are pruned the same way.
-    for p in ${home}/.local/state/nix/profiles/home-manager \
-             /nix/var/nix/profiles/per-user/${user}/home-manager \
-             ${home}/.local/state/nix/profiles/profile; do
-      if [ -e "$p" ]; then
-        /usr/bin/sudo -u ${user} -H /nix/var/nix/profiles/default/bin/nix-env -p "$p" --delete-generations +3
-      fi
-    done
-    nix-collect-garbage
-    nix store optimise
-    /usr/bin/sudo -u ${user} -H /opt/homebrew/bin/brew cleanup --prune=all
-    # Nix's download cache (flake inputs) is never pruned by Nix itself.
-    # Yours is deleted as you: as root, a link at ~/.cache could point the
-    # deletion anywhere.
-    rm -rf /var/root/.cache/nix
-    /usr/bin/sudo -u ${user} -H /bin/rm -rf ${home}/.cache/nix
-    echo "=== cleanup done · $(free_gb) GB free ==="
-  '';
-
   # Settings with no preferences file: keyboard backlight, Night Shift, charge
   # limit. See tools/mac-settings.m; run at every switch (postActivation).
   macSettings = pkgs.runCommandCC "mac-settings" { } ''
@@ -67,6 +27,10 @@ in
   # module (flake.nix) turns nix-darwin's Nix management off (nix.enable) and
   # writes /etc/nix/nix.custom.conf, Determinate's file for your own settings.
   determinateNix.enable = true;
+  # Garbage collection: Determinate's own collector frees unused store paths
+  # when the disk runs low (its default, stated here). Old rollback points are
+  # deleted at every switch (postActivation); their space is freed then.
+  determinateNix.determinateNixd.garbageCollector.strategy = "automatic";
 
   networking.hostName = host;
   networking.localHostName = host;
@@ -81,10 +45,6 @@ in
   # Fonts for every app (installed to /Library/Fonts/Nix Fonts).
   # Atkinson Hyperlegible Mono: Ghostty's font, chosen for legibility (home.nix).
   fonts.packages = [ pkgs.atkinson-hyperlegible-mono ];
-
-  environment.systemPackages = [
-    nixMacbookGc
-  ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
   # analytics. Claude Code: usage telemetry and error reports.
@@ -481,6 +441,14 @@ in
       done
     fi
 
+    # Rollback points older than 30 days are deleted at every switch (never the
+    # current one; `darwin-rebuild --list-generations` shows them). Their store
+    # paths are freed by Determinate's collector, or now: sudo nix-collect-garbage
+    /nix/var/nix/profiles/default/bin/nix-env -p /nix/var/nix/profiles/system \
+      --delete-generations 30d || warn "deleting generations older than 30 days"
+    # Logs in /var/log/nix-macbook (the website blocker's) are kept 90 days.
+    find /var/log/nix-macbook -name '*.log' -mtime +90 -delete 2>/dev/null || true
+
     # Settings with no preferences file (tools/mac-settings.m), as you, at
     # every switch. Display: no automatic brightness. Keyboard: adjusts in low
     # light, brightness 1/16 (the lowest step of the brightness keys above
@@ -512,28 +480,6 @@ in
       done
     fi
   '';
-
-  # Weekly cleanup, Sunday 03:00 (on wake if asleep). nix-darwin's nix.gc needs
-  # nix.enable, which is off for Determinate. Stopped after 3 h (noted in
-  # launchd-errors.log).
-  # The work is in nix-macbook-gc above: keep the newest 3 system and
-  # home-manager generations, collect unreferenced store paths, hard-link
-  # duplicates, clear Homebrew's cache. Project dev shells stay while their
-  # project folder exists. Fixed path, so the plist never changes.
-  launchd.daemons.nix-gc = {
-    command = "/usr/bin/timeout -v -k 5m 3h /run/current-system/sw/bin/nix-macbook-gc";
-    serviceConfig = {
-      # timeout's own message; the cleanup itself logs to cleanup-DATE.log.
-      StandardErrorPath = "/var/log/nix-macbook/launchd-errors.log";
-      StartCalendarInterval = [
-        {
-          Weekday = 0;
-          Hour = 3;
-          Minute = 0;
-        }
-      ];
-    };
-  };
 
   # OmniWM at login. Its own "Start at login" switch (SMAppService) keeps its
   # state in macOS's login-items database, which no config can set; a launchd

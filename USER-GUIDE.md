@@ -14,7 +14,6 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - If GitHub's update fails, you get an email and the Mac stays on the last good
   versions.
 - A failed `update` prints its error and leaves the Mac on the version it was on.
-- What each cleanup did: `/var/log/nix-macbook/cleanup-DATE.log`.
 - `update` applies commits you have not pushed yet.
 
 ## Changing things
@@ -32,14 +31,17 @@ How this Mac behaves day to day. Setup is in [README.md](README.md).
 - Close Zen before applying, or changes to its spaces are skipped (applied at the next apply with Zen closed).
 
 ## Undoing
-- `sudo darwin-rebuild --rollback` goes back one version. Only the last 3 are
-  kept, Homebrew apps are not rolled back, and the next update moves forward again.
+- `sudo darwin-rebuild --rollback` goes back one version. Versions from the
+  last 30 days are kept (each `update` deletes older ones; the current one is
+  always kept). Homebrew apps are not rolled back, and the next update moves
+  forward again.
 - Every version of `flake.lock` that ever ran is in git history.
 - `darwin-version --configuration-revision` shows the commit the running system was built from.
 
 ## Where things are
 - Repo: always `~/Projects/nix-macbook` (`update` and the config expect it there).
-- Cleanup: Sundays at 03:00 (old versions, caches).
+- Disk space: Determinate Nix frees unused store paths when the disk runs low;
+  `sudo nix-collect-garbage` does it now.
 - Git fetches GitHub over HTTPS and pushes over SSH.
 - Zen is the default browser. If another browser has become the default,
   the next `update` sets Zen back; macOS asks you to confirm.

@@ -36,9 +36,10 @@ Every push is also built by `.github/workflows/build.yml`. Both run free on
 GitHub's standard runners because the repo is public.
 
 A failed `update` prints its error in the terminal and leaves the Mac on the
-version it was on. Cleanup is logged in `/var/log/nix-macbook/`, one file per
-day (`cleanup-2026-12-20.log`), kept 90 days. A failed GitHub update is emailed
-to you, and the Mac stays on the last good versions.
+version it was on. Each `update` also deletes rollback points older than 30
+days; Determinate Nix frees their disk space when the disk runs low (or now:
+`sudo nix-collect-garbage`). A failed GitHub update is emailed to you, and the
+Mac stays on the last good versions.
 
 ```sh
 update   # git pull --ff-only, then sudo darwin-rebuild switch
@@ -60,7 +61,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 |---|---|---|---|---|
 | Input update (GitHub) | daily 13:00 New York (14:00 summer) | updates `flake.lock`, builds it, commits only if it built | GitHub Actions; failures emailed | `.github/workflows/update.yml` |
 | Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
-| Cleanup (`nix-gc`) | Sunday 03:00 (stopped after 3 h) | old generations, unused store paths, duplicate files, Homebrew cache | `cleanup-DATE.log` | `darwin.nix` |
+| Nix garbage collection (Determinate) | when the disk runs low | frees store paths nothing uses | | `darwin.nix` (`determinateNix`) |
 | Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `dnscrypt-proxy.log` | `blocker/` |
 | Guardian (`dns-guardian`) | every minute, at boot, and at once when network settings change | puts DNS, the firewall rule and Mullvad's DNS back | `dns-blocker-DATE.log` (only when it fixes something) | `blocker/` |
 | Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
@@ -90,7 +91,7 @@ State the jobs keep, for troubleshooting:
 |---|---|
 | `flake.nix` | Inputs, the shared `user`/`host` values, host definition, Homebrew taps |
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
-| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty), cleanup job |
+| `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty) |
 | `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains |
 | `home.nix` | Git, gh, zsh (suggestions, completion, highlighting), direnv, Ghostty, glow, opencode, OmniWM settings, wallpaper, Zen settings (the app is a cask), per-Mac menu bar items |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
