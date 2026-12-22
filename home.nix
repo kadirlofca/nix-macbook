@@ -45,6 +45,36 @@
   # add this to ~/.zshrc itself, but home-manager owns that file.
   home.sessionPath = [ "${config.home.homeDirectory}/.lmstudio/bin" ];
 
+  # LM Studio: unload a model after 15 minutes without use, to free its
+  # memory and battery. Two settings, both set at every switch:
+  # - developer.jitModelTTL (settings.json): models the API loads (opencode,
+  #   scripts). LM Studio's default is 60 minutes.
+  # - uiTTL (.internal/model-data.json): models loaded in the chat window,
+  #   stored per model, so it is set on every model LM Studio has loaded
+  #   once. A model downloaded later gets it at the next switch.
+  # LM Studio writes these files itself, so only these keys are set and the
+  # rest is left as it is. A missing file (LM Studio never opened) is skipped.
+  home.activation.lmstudioAutoUnload = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    lms_set() {
+      local file="$1" filter="$2" tmp
+      [ -f "$file" ] || return 0
+      tmp=$(${pkgs.coreutils}/bin/mktemp "$file.XXXXXX") || return 1
+      if ${pkgs.jq}/bin/jq "$filter" "$file" > "$tmp"; then
+        if ${pkgs.diffutils}/bin/cmp -s "$tmp" "$file"; then
+          rm -f "$tmp"
+        else
+          run mv "$tmp" "$file"
+        fi
+      else
+        rm -f "$tmp"
+        echo "warning: LM Studio auto-unload not set in $file" >&2
+      fi
+    }
+    ttl='{"enabled": true, "ttlSeconds": 900}'
+    lms_set "$HOME/.lmstudio/settings.json" ".developer.jitModelTTL = $ttl"
+    lms_set "$HOME/.lmstudio/.internal/model-data.json" ".json |= map(.[1].uiTTL = $ttl)"
+  '';
+
   # opencode: coding agent in the terminal, from nixpkgs (updated with the
   # flake, so its own updater is off). Provider "lmstudio" is LM Studio's local
   # server (start it in LM Studio's Developer tab, or `lms server start`).
@@ -173,6 +203,10 @@
       # avoids OLED smear when scrolling. Replaces the theme's #000000.
       adjust-cell-height = "25%";
       background = "#121212";
+      # Steady cursor: on a 120 Hz ProMotion display a blinking cursor keeps an
+      # idle window redrawing (about 10-15% CPU, about 1% without), which
+      # costs battery.
+      cursor-style-blink = false;
     };
   };
 
