@@ -68,6 +68,9 @@
     # Applies the config: pulls what's on GitHub, then switches. Updates are
     # manual (no background job); the reminder below says when one is due.
     shellAliases.update = "git -C ${config.home.homeDirectory}/Projects/nix-macbook pull --ff-only && sudo darwin-rebuild switch --flake ${config.home.homeDirectory}/Projects/nix-macbook";
+    # Claude Code with the work subscription: its own config folder, so its
+    # sign-in, settings and history stay apart from plain `claude`.
+    shellAliases.claude-d2sol = "CLAUDE_CONFIG_DIR=${config.home.homeDirectory}/.claude-d2sol claude";
     # Tab completion (on by default; stated so it stays on).
     enableCompletion = true;
     # Grey ghost text as you type, accepted with →: from history first, then
