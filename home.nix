@@ -374,17 +374,21 @@
             type = "gradient";
             colors = [
               {
-                # Light gray-blue.
-                red = 128;
-                green = 144;
-                blue = 168;
+                # Pale blue. Zen is in dark mode (zen.view.window.scheme = 0),
+                # so it paints a space over a near-black base: only full
+                # opacity (0.8, the slider's top) makes it light, about
+                # rgb(160, 175, 189). Zen then picks near-black text, about
+                # 7:1 contrast. No grain, so text edges stay clean.
+                red = 215;
+                green = 235;
+                blue = 255;
                 algorithm = "floating";
                 type = "explicit-lightness";
-                lightness = 58;
+                lightness = 92;
               }
             ];
-            opacity = 0.35;
-            texture = 0.25;
+            opacity = 0.8;
+            texture = 0.0;
           };
         };
       };
