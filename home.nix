@@ -271,7 +271,12 @@
           # Zen has no timer of its own since 1.12.9b, and Firefox's low-memory
           # unloader is off on macOS (browser.lowMemoryResponseMask = 0, kept so).
           "{c2c003ee-bd69-42a2-b0e9-6f34222cb046}" = "auto-tab-discard";
-        };
+        }
+      // {
+        # Removed and kept off (it was installed by hand); the DNS blocker
+        # does the blocking.
+        "leechblockng@proginosko.com".installation_mode = "blocked"; # LeechBlock NG
+      };
 
     # Extension settings through managed storage (the extension's schema.json
     # lists what it accepts). Changes made in its options page still win.
