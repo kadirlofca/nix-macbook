@@ -63,7 +63,7 @@ Day-to-day details and gotchas: [USER-GUIDE.md](USER-GUIDE.md).
 | Build check (GitHub) | every push and pull request (not docs-only) | builds the whole system | GitHub Actions | `.github/workflows/build.yml` |
 | Nix garbage collection (Determinate) | when the disk runs low | frees store paths nothing uses | | `darwin.nix` (`determinateNix`) |
 | Blocker (`dnscrypt-proxy`) | always, restarted if it stops | answers every DNS lookup | `/var/lib/dnscrypt-proxy/dnscrypt-proxy.log` | `blocker/` |
-| Block lists (`dns-blocker-lists`) | daily 12:00 and at boot; every update re-joins your own lists | downloads the lists (keeps the last copy if one fails), reloads the blocker | `dns-blocker-DATE.log` (failures) | `blocker/` |
+| Block lists (`dns-blocker-lists`) | at every update | downloads the lists (keeps the last copy if one fails), joins them with your own list; the blocker reloads them without a restart | `dns-blocker-DATE.log` (failures) | `blocker/` |
 | OmniWM | at login (launchd agent `omniwm`) | window manager | | `darwin.nix` |
 | FluidVoice | at login (its own setting, set by the config) | dictation, no window | | `darwin.nix` |
 
@@ -108,7 +108,7 @@ Every app's DNS goes through dnscrypt-proxy on this Mac (`blocker/`), which
 blocks ads, trackers, malware, social media, adult sites, gambling, Apple
 telemetry, other DNS/VPN/proxy services (Mullvad allowed), and your own list:
 YouTube, Discord, Twitch, Kick. The rest is sent encrypted to public resolvers
-that keep no logs. The lists download daily at 12:00 (HaGeZi, ~740,000 domains).
+that keep no logs. The lists download at every update (HaGeZi, ~740,000 domains).
 
 | File | |
 |---|---|

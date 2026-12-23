@@ -27,27 +27,25 @@ let
     flush_dns() { dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true; }
   '';
 
-  # Downloads the lists (unless --combine), then joins them with your own list
-  # into the one file dnscrypt-proxy reads, and has it reload. A failed
-  # download keeps the last copy.
+  # Run at every update (postActivation below), nothing else: downloads the
+  # lists, then joins them with your own list into the one file dnscrypt-proxy
+  # reads. A failed download (offline: fails at once) keeps the last copy.
   lists = pkgs.writeShellScriptBin "dns-blocker-lists" ''
     ${common}
     set -u
     mkdir -p ${state}/lists
     urls() { sed 's/#.*//; s/[[:space:]]//g' ${./blocklists.txt} | grep .; }
     file() { echo "${state}/lists/$(echo "$1" | shasum | cut -c1-12)-$(basename "$1")"; }
-    if [ "''${1:-}" != --combine ]; then
-      for url in $(urls); do
-        tmp=$(mktemp)
-        if curl -sfL --retry 3 --retry-delay 20 -m 180 -o "$tmp" "$url" \
-          && [ "$(grep -cv '^#' "$tmp")" -gt 10 ]; then
-          mv -f "$tmp" "$(file "$url")"
-        else
-          rm -f "$tmp"
-          log "lists: download failed, kept the last copy: $url"
-        fi
-      done
-    fi
+    for url in $(urls); do
+      tmp=$(mktemp)
+      if curl -sfL --retry 2 --retry-delay 5 -m 120 -o "$tmp" "$url" \
+        && [ "$(grep -cv '^#' "$tmp")" -gt 10 ]; then
+        mv -f "$tmp" "$(file "$url")"
+      else
+        rm -f "$tmp"
+        log "lists: download failed, kept the last copy: $url"
+      fi
+    done
     out=$(mktemp ${state}/blocked.XXXXXX)
     {
       for url in $(urls); do
@@ -131,8 +129,7 @@ in
       block_undelegated = true;
       cache = true;
       # Reloads the block and allow lists when their files change, without a
-      # restart (dns-blocker-lists replaces blocked.txt at every update and
-      # daily).
+      # restart (dns-blocker-lists replaces blocked.txt at every update).
       enable_hot_reload = true;
       blocked_names.blocked_names_file = "${state}/blocked.txt";
       allowed_names.allowed_names_file = "${./allowed-domains.txt}";
@@ -174,20 +171,6 @@ in
     portal
   ];
 
-  # Daily at 12:00 (on wake if asleep) and at every boot.
-  launchd.daemons.dns-blocker-lists = {
-    command = "${lists}/bin/dns-blocker-lists";
-    serviceConfig = {
-      RunAtLoad = true;
-      StartCalendarInterval = [
-        {
-          Hour = 12;
-          Minute = 0;
-        }
-      ];
-    };
-  };
-
   # Zen asks the blocker too: its own DNS over HTTPS off, and locked.
   home-manager.users.${user}.programs.zen-browser.policies.DNSOverHTTPS = {
     Enabled = false;
@@ -197,23 +180,21 @@ in
   system.activationScripts.postActivation.text = ''
     echo "setting up website blocking..."
     mkdir -p ${state}
-    # Your own list applies now (the downloaded ones are kept), reloaded
-    # without a restart. On a fresh Mac the resolver started before this file
-    # existed, so it is restarted once.
+    # Fresh lists and your own list apply now, reloaded without a restart
+    # (enable_hot_reload). On a fresh Mac the resolver started before this
+    # file existed, so it is restarted once.
     fresh=0; [ -s ${state}/blocked.txt ] || fresh=1
-    ${lists}/bin/dns-blocker-lists --combine
+    ${lists}/bin/dns-blocker-lists
     if [ $fresh = 1 ]; then
       launchctl kickstart -k system/org.nixos.dnscrypt-proxy 2>/dev/null || true
     fi
-    # The blocker's jobs back on, if stopped or disabled since the last update
+    # The resolver back on, if stopped or disabled since the last update
     # (nix-darwin restores a job file that was edited or removed, but doesn't
     # reload one that was only stopped).
-    for job in dnscrypt-proxy dns-blocker-lists; do
-      launchctl enable system/org.nixos.$job
-      launchctl print system/org.nixos.$job >/dev/null 2>&1 \
-        || launchctl bootstrap system /Library/LaunchDaemons/org.nixos.$job.plist \
-        || echo "warning: starting $job failed" >&2
-    done
+    launchctl enable system/org.nixos.dnscrypt-proxy
+    launchctl print system/org.nixos.dnscrypt-proxy >/dev/null 2>&1 \
+      || launchctl bootstrap system /Library/LaunchDaemons/org.nixos.dnscrypt-proxy.plist \
+      || echo "warning: starting dnscrypt-proxy failed" >&2
     # Mullvad VPN, if installed: its DNS is the blocker too.
     m="/Applications/Mullvad VPN.app/Contents/Resources/mullvad"
     if [ -x "$m" ] && ! "$m" dns get 2>/dev/null | grep -q '127\.0\.0\.1'; then
