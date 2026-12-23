@@ -58,8 +58,9 @@ let
     } | sed 's/#.*//; s/[[:space:]]//g' | grep . | LC_ALL=C sort -u > "$out"
     chmod 644 "$out"
     mv -f "$out" ${state}/blocked.txt
-    # Reload the lists without a restart (no gap in DNS).
-    launchctl kill SIGHUP system/org.nixos.dnscrypt-proxy 2>/dev/null || true
+    # dnscrypt-proxy notices the new file itself (enable_hot_reload) and reloads
+    # it without a restart, so DNS has no gap. No signal: SIGHUP would make it
+    # quit, and DNS fails until it has restarted (up to about 2 minutes).
   '';
 
   # For a hotel or café Wi-Fi whose login page needs the network's own DNS:
@@ -129,6 +130,10 @@ in
       block_unqualified = true;
       block_undelegated = true;
       cache = true;
+      # Reloads the block and allow lists when their files change, without a
+      # restart (dns-blocker-lists replaces blocked.txt at every update and
+      # daily).
+      enable_hot_reload = true;
       blocked_names.blocked_names_file = "${state}/blocked.txt";
       allowed_names.allowed_names_file = "${./allowed-domains.txt}";
       # Answered without asking a resolver, so macOS can still detect a hotel or
