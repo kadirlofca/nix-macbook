@@ -161,7 +161,9 @@ local settings: OmniWMSettings = {
             right = 0,
             top = 0,
         },
-        size = 0,
+        -- Slight space between neighbouring windows (points); the screen
+        -- edges (outer, above) stay at 0.
+        size = 8,
     },
     general = {
         animationSpeed = 1.5,
