@@ -246,6 +246,14 @@ in
         LaunchAtStartup = true;
         ShowMainWindowAtLoginLaunch = false;
         ShowInDock = false;
+        # Battery: the dictation pill stays on screen, transparent, between
+        # recordings. With the glass style (clearGlass) FluidVoice redrew it
+        # at about 5% CPU all day (2026-12-22); a solid style is cheaper to
+        # draw. The other styles: smokedGlass (also glass), light, dark.
+        # Read when FluidVoice starts.
+        OverlayMaterial = "dark";
+        # Debug logs were on (written to ~/Library/Logs/Fluid); not needed.
+        EnableDebugLogs = false;
       };
       "com.apple.Siri".StatusMenuVisible = false;
       "com.apple.TextInputMenu".visible = false;
