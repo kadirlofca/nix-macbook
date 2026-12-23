@@ -1,7 +1,7 @@
 # Blocked on top of the lists. Each domain also blocks its subdomains.
 # Changes apply at the next `update`.
 
-# YouTube
+# YouTube (YouTube Music is allowed: allowed-domains.txt)
 youtube.com
 youtu.be
 yt.be

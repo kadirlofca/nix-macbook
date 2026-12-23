@@ -9,3 +9,12 @@ mullvad.net
 linkedin.com
 licdn.com
 lnkd.in
+
+# YouTube Music only; the rest of YouTube stays blocked (blocked-domains.txt).
+# Its songs and artwork come from YouTube's shared servers, which carry no
+# website of their own; youtube.com itself stays blocked.
+music.youtube.com
+accounts.youtube.com
+googlevideo.com
+ytimg.com
+yt3.ggpht.com

@@ -4,7 +4,7 @@
 #
 #   blocklists.txt       lists downloaded daily (HaGeZi)
 #   blocked-domains.txt  your own additions (YouTube, Discord, Twitch, Kick)
-#   allowed-domains.txt  never blocked (Mullvad)
+#   allowed-domains.txt  never blocked (Mullvad, LinkedIn, YouTube Music)
 #
 # There is no on/off switch: the config is the only control. Every `update`
 # applies it: the Mac's DNS (networking.dns), Mullvad's DNS, the lists, and
