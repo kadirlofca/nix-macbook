@@ -105,6 +105,9 @@ in
       # Orca (orca.dev): runs coding agents side by side, each in its own git
       # worktree. From Orca's own tap (flake.nix); updates itself.
       "stablyai/orca/orca"
+      # Paseo: a self-hosted daemon that runs AI coding agents on this Mac so
+      # you can drive them from other devices. Updates itself.
+      "paseo"
     ];
   };
 
