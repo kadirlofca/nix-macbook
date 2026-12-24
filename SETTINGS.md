@@ -29,6 +29,7 @@ kadir-macbook
 │   ├── Homebrew casks (all GUI apps; never upgraded by a switch) .... darwin.nix
 │   ├── OmniWM (cask), started at login ............................. darwin.nix
 │   │   └── its settings ...................................... omniwm/*.luau
+│   ├── Orca (cask from its tap: flake.nix): telemetry off ........ darwin.nix
 │   ├── Zen (app: cask): extensions and their settings, policies, prefs,
 │   │   containers, spaces, search .................................. home.nix
 │   ├── Ghostty, zsh, git, gh, direnv, glow ........................... home.nix
@@ -59,8 +60,9 @@ rename or move them, and nothing fails loudly when it does.
   (ByHost preferences, home.nix `currentHostDefaults`)
 - Keyboard shortcuts (symbolic hotkey numbers, darwin.nix
   `CustomUserPreferences`): window shortcuts off for OmniWM, incl. ⌘M
-- Finder snap to grid, lock screen picture, analytics switches, video
-  streaming on battery, Lock Screen password delay
+- Finder snap to grid, lock screen picture, analytics switches (incl.
+  Orca's managed policy), video streaming on battery, Lock Screen password
+  delay
 - Display brightness, keyboard backlight, Night Shift, charge limit, display
   resolution, Continuity Camera (mac-settings)
 - Website blocking: Mullvad's DNS, blocker jobs turned back on

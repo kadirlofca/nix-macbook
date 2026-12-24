@@ -420,6 +420,17 @@ in
     defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false \
       || warn "analytics for app developers off"
 
+    # Orca: product telemetry off, through its managed policy (the file an
+    # admin's MDM would deploy; orca.dev/docs/managed-configuration). It wins
+    # over the in-app setting. Orca locks itself if this file is malformed, so
+    # `defaults` writes it (always a valid plist), root-owned and 0644. macOS
+    # can clear Managed Preferences that no profile backs; every switch puts it
+    # back. Pseudonymous telemetry only: no prompts, code or paths.
+    defaults write "/Library/Managed Preferences/com.stablyai.orca" disableTelemetry -bool true \
+      && chown root:wheel "/Library/Managed Preferences/com.stablyai.orca.plist" \
+      && chmod 644 "/Library/Managed Preferences/com.stablyai.orca.plist" \
+      || warn "Orca telemetry off"
+
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.
     # Tested on macOS 26 (2026-12-18).
