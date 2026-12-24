@@ -426,10 +426,15 @@ in
     # `defaults` writes it (always a valid plist), root-owned and 0644. macOS
     # can clear Managed Preferences that no profile backs; every switch puts it
     # back. Pseudonymous telemetry only: no prompts, code or paths.
-    defaults write "/Library/Managed Preferences/com.stablyai.orca" disableTelemetry -bool true \
+    # (An if/then, not `a && b && c || warn`: shellcheck SC2015 fails the CI
+    # build on that shape. A failure still only warns, never aborts a switch.)
+    if defaults write "/Library/Managed Preferences/com.stablyai.orca" disableTelemetry -bool true \
       && chown root:wheel "/Library/Managed Preferences/com.stablyai.orca.plist" \
-      && chmod 644 "/Library/Managed Preferences/com.stablyai.orca.plist" \
-      || warn "Orca telemetry off"
+      && chmod 644 "/Library/Managed Preferences/com.stablyai.orca.plist"; then
+      :
+    else
+      warn "Orca telemetry off"
+    fi
 
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.
