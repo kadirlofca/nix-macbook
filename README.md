@@ -91,7 +91,7 @@ State the jobs keep, for troubleshooting:
 | `flake.lock` | The exact version of every input; updated by GitHub, not by hand |
 | `darwin.nix` | System settings (Dock, Finder, menu bar, sleep), Homebrew casks, default terminal (Ghostty) |
 | `blocker/` | Website blocking for the whole Mac: lists, your own blocked and allowed domains |
-| `home.nix` | Git, gh, zsh (suggestions, completion, highlighting), direnv, Ghostty, glow, opencode, OmniWM settings, wallpaper, Zen settings (the app is a cask), per-Mac menu bar items |
+| `home.nix` | Git, gh, zsh (suggestions, completion, highlighting), direnv, Ghostty, glow, OmniWM settings, wallpaper, Zen settings (the app is a cask), per-Mac menu bar items |
 | `bootstrap.sh` | One-command setup for a fresh Mac |
 | `FRESH-MAC.md` | Checklist for a fresh Mac, including the manual steps |
 | `SETTINGS.md` | Map of what is managed where, and what to check after a macOS update |

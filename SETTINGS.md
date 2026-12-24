@@ -31,7 +31,7 @@ kadir-macbook
 │   │   └── its settings ...................................... omniwm/*.luau
 │   ├── Zen (app: cask): extensions and their settings, policies, prefs,
 │   │   containers, spaces, search .................................. home.nix
-│   ├── Ghostty, zsh, git, gh, direnv, glow, opencode ................. home.nix
+│   ├── Ghostty, zsh, git, gh, direnv, glow ........................... home.nix
 │   └── Desktop picture ............................................... home.nix
 ├── Website blocking for the whole Mac ................................ blocker/
 └── Background jobs

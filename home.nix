@@ -47,8 +47,7 @@
 
   # LM Studio: unload a model after 15 minutes without use, to free its
   # memory and battery. Two settings, both set at every switch:
-  # - developer.jitModelTTL (settings.json): models the API loads (opencode,
-  #   scripts). LM Studio's default is 60 minutes.
+  # - developer.jitModelTTL (settings.json): models the API loads (Orca, scripts). LM Studio's default is 60 minutes.
   # - uiTTL (.internal/model-data.json): models loaded in the chat window,
   #   stored per model, so it is set on every model LM Studio has loaded
   #   once. A model downloaded later gets it at the next switch.
@@ -74,24 +73,6 @@
     lms_set "$HOME/.lmstudio/settings.json" ".developer.jitModelTTL = $ttl"
     lms_set "$HOME/.lmstudio/.internal/model-data.json" ".json |= map(.[1].uiTTL = $ttl)"
   '';
-
-  # opencode: coding agent in the terminal, from nixpkgs (updated with the
-  # flake, so its own updater is off). Provider "lmstudio" is LM Studio's local
-  # server (start it in LM Studio's Developer tab, or `lms server start`).
-  # Add each downloaded model under models by the id `lms ls` shows; load it
-  # in LM Studio with a context length of 32k or more.
-  programs.opencode = {
-    enable = true;
-    settings = {
-      autoupdate = false;
-      provider.lmstudio = {
-        npm = "@ai-sdk/openai-compatible";
-        name = "LM Studio (local)";
-        options.baseURL = "http://127.0.0.1:1234/v1";
-        models = { };
-      };
-    };
-  };
 
   programs.zsh = {
     enable = true;

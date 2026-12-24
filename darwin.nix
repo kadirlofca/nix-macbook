@@ -87,8 +87,8 @@ in
       "yubico-authenticator" # no self-update
       "claude-code"
       # Runs local models (MLX and GGUF) and serves them on
-      # http://127.0.0.1:1234 (OpenAI- and Anthropic-style APIs); opencode
-      # uses it (home.nix). Updates itself.
+      # http://127.0.0.1:1234 (OpenAI- and Anthropic-style APIs). Updates
+      # itself.
       "lm-studio"
       "ghostty" # the default terminal, see postActivation
       # Zen browser. Configured by the zen-browser module in home.nix
