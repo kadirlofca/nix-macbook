@@ -29,7 +29,7 @@ kadir-macbook
 │   ├── Homebrew casks (all GUI apps; never upgraded by a switch) .... darwin.nix
 │   ├── OmniWM (cask), started at login ............................. darwin.nix
 │   │   └── its settings ...................................... omniwm/*.luau
-│   ├── Orca (cask from its tap: flake.nix): telemetry off ........ darwin.nix
+│   ├── Orca (cask from its tap: flake.nix): telemetry off, UI zoom 110%, UI font . darwin.nix
 │   ├── Zen (app: cask): extensions and their settings, policies, prefs,
 │   │   containers, spaces, search .................................. home.nix
 │   ├── Ghostty, zsh, git, gh, direnv, glow ........................... home.nix

@@ -43,7 +43,7 @@ in
   security.pam.services.sudo_local.touchIdAuth = true;
 
   # Fonts for every app (installed to /Library/Fonts/Nix Fonts).
-  # Atkinson Hyperlegible Mono: Ghostty's font, chosen for legibility (home.nix).
+  # Atkinson Hyperlegible Mono: the font of Ghostty (home.nix) and Orca's UI (postActivation).
   fonts.packages = [ pkgs.atkinson-hyperlegible-mono ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
@@ -419,6 +419,28 @@ in
       || warn "Mac analytics off"
     defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false \
       || warn "analytics for app developers off"
+
+    # Orca: default UI zoom 110% and UI font Atkinson Hyperlegible Mono (the
+    # font is installed by fonts.packages above). Orca's managed policy has no
+    # keys for these, so they are written into its own settings file
+    # (orca-data.json) with jq: ui.uiZoomLevel is Chromium's zoom level, where
+    # 1.2^level is the scale (log 1.1 / log 1.2 = 0.5228 for 110%), and
+    # settings.appFontFamily is the UI font. Orca rewrites that file when it
+    # quits, which would undo the edit, so a running Orca is left alone; the
+    # next switch with Orca closed applies it. Shell, as no option expresses it.
+    orca_defaults() {
+      local f="/Users/${user}/Library/Application Support/orca/orca-data.json"
+      [ -f "$f" ] || return 0
+      if pgrep -qx Orca; then
+        warn "Orca is open: UI zoom and font not applied (quit Orca, then run update)"
+        return 0
+      fi
+      as_primary_user /bin/sh -c '
+        ${pkgs.jq}/bin/jq ".ui.uiZoomLevel = 0.5228 | .settings.appFontFamily = \"Atkinson Hyperlegible Mono\"" "$1" > "$1.tmp" \
+          && /bin/mv "$1.tmp" "$1"
+      ' _ "$f"
+    }
+    orca_defaults || warn "Orca UI zoom and font"
 
     # Orca: product telemetry off, through its managed policy (the file an
     # admin's MDM would deploy; orca.dev/docs/managed-configuration). It wins
