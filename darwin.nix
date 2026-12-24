@@ -102,6 +102,9 @@ in
       # (blocker/). An installer package, like microsoft-teams: a first install
       # asks for your password. Both update themselves.
       "mullvad-vpn"
+      # Orca (orca.dev): runs coding agents side by side, each in its own git
+      # worktree. From Orca's own tap (flake.nix); updates itself.
+      "stablyai/orca/orca"
     ];
   };
 

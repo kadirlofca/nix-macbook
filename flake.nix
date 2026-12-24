@@ -31,6 +31,11 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
+    # Orca's own tap (its cask lives in its source repo, github.com/stablyai/orca).
+    homebrew-orca = {
+      url = "github:stablyai/orca";
+      flake = false;
+    };
   };
 
   outputs =
@@ -42,6 +47,7 @@
       nix-homebrew,
       homebrew-core,
       homebrew-cask,
+      homebrew-orca,
       zen-browser,
       determinate,
       ...
@@ -104,6 +110,7 @@
               taps = {
                 "homebrew/homebrew-core" = homebrew-core;
                 "homebrew/homebrew-cask" = homebrew-cask;
+                "stablyai/homebrew-orca" = homebrew-orca;
               };
               mutableTaps = false;
             };
