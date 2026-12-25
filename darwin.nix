@@ -105,6 +105,10 @@ in
       # Orca (orca.dev): runs coding agents side by side, each in its own git
       # worktree. From Orca's own tap (flake.nix); updates itself.
       "stablyai/orca/orca"
+      # Chasm (chasm.raine.dev): a coding agent workspace with a built-in
+      # terminal multiplexer. From its own tap (flake.nix); updates itself. Also
+      # links the chasm command into the PATH.
+      "raine/chasm/chasm"
     ];
   };
 
