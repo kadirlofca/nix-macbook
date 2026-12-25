@@ -43,7 +43,7 @@ in
   security.pam.services.sudo_local.touchIdAuth = true;
 
   # Fonts for every app (installed to /Library/Fonts/Nix Fonts).
-  # Atkinson Hyperlegible Mono: the font of Ghostty (home.nix) and Orca's UI (postActivation).
+  # Atkinson Hyperlegible Mono: the font of Ghostty (home.nix).
   fonts.packages = [ pkgs.atkinson-hyperlegible-mono ];
 
   # No telemetry from command-line tools, in every shell. Homebrew: usage
@@ -102,9 +102,6 @@ in
       # (blocker/). An installer package, like microsoft-teams: a first install
       # asks for your password. Both update themselves.
       "mullvad-vpn"
-      # Orca (orca.dev): runs coding agents side by side, each in its own git
-      # worktree. From Orca's own tap (flake.nix); updates itself.
-      "stablyai/orca/orca"
       # Chasm (chasm.raine.dev): a coding agent workspace with a built-in
       # terminal multiplexer. From its own tap (flake.nix); updates itself. Also
       # links the chasm command into the PATH.
@@ -423,44 +420,6 @@ in
       || warn "Mac analytics off"
     defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false \
       || warn "analytics for app developers off"
-
-    # Orca: default UI zoom 110% and UI font Atkinson Hyperlegible Mono (the
-    # font is installed by fonts.packages above). Orca's managed policy has no
-    # keys for these, so they are written into its own settings file
-    # (orca-data.json) with jq: ui.uiZoomLevel is Chromium's zoom level, where
-    # 1.2^level is the scale (log 1.1 / log 1.2 = 0.5228 for 110%), and
-    # settings.appFontFamily is the UI font. Orca rewrites that file when it
-    # quits, which would undo the edit, so a running Orca is left alone; the
-    # next switch with Orca closed applies it. Shell, as no option expresses it.
-    orca_defaults() {
-      local f="/Users/${user}/Library/Application Support/orca/orca-data.json"
-      [ -f "$f" ] || return 0
-      if pgrep -qx Orca; then
-        warn "Orca is open: UI zoom and font not applied (quit Orca, then run update)"
-        return 0
-      fi
-      as_primary_user /bin/sh -c '
-        ${pkgs.jq}/bin/jq ".ui.uiZoomLevel = 0.5228 | .settings.appFontFamily = \"Atkinson Hyperlegible Mono\"" "$1" > "$1.tmp" \
-          && /bin/mv "$1.tmp" "$1"
-      ' _ "$f"
-    }
-    orca_defaults || warn "Orca UI zoom and font"
-
-    # Orca: product telemetry off, through its managed policy (the file an
-    # admin's MDM would deploy; orca.dev/docs/managed-configuration). It wins
-    # over the in-app setting. Orca locks itself if this file is malformed, so
-    # `defaults` writes it (always a valid plist), root-owned and 0644. macOS
-    # can clear Managed Preferences that no profile backs; every switch puts it
-    # back. Pseudonymous telemetry only: no prompts, code or paths.
-    # (An if/then, not `a && b && c || warn`: shellcheck SC2015 fails the CI
-    # build on that shape. A failure still only warns, never aborts a switch.)
-    if defaults write "/Library/Managed Preferences/com.stablyai.orca" disableTelemetry -bool true \
-      && chown root:wheel "/Library/Managed Preferences/com.stablyai.orca.plist" \
-      && chmod 644 "/Library/Managed Preferences/com.stablyai.orca.plist"; then
-      :
-    else
-      warn "Orca telemetry off"
-    fi
 
     # Lock screen picture: black, like the desktop. desktoppr (home.nix) doesn't
     # update the copy the lock screen reads, so it fell back to Apple's default.
