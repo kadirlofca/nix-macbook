@@ -186,6 +186,22 @@
         "type": "github"
       }
     },
+    "homebrew-chasm": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798154140,
+        "narHash": "sha256-h0GUcrzfz70e9tWWZ+gilH5gjQOwE/bo2tvTzevJbJg=",
+        "owner": "raine",
+        "repo": "homebrew-chasm",
+        "rev": "5dd134d56ed422a672b5d23faef6c30eddd31417",
+        "type": "github"
+      },
+      "original": {
+        "owner": "raine",
+        "repo": "homebrew-chasm",
+        "type": "github"
+      }
+    },
     "homebrew-core": {
       "flake": false,
       "locked": {
@@ -360,6 +376,7 @@
         "determinate": "determinate",
         "home-manager": "home-manager",
         "homebrew-cask": "homebrew-cask",
+        "homebrew-chasm": "homebrew-chasm",
         "homebrew-core": "homebrew-core",
         "homebrew-orca": "homebrew-orca",
         "nix-darwin": "nix-darwin",

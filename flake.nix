@@ -36,6 +36,11 @@
       url = "github:stablyai/orca";
       flake = false;
     };
+    # Chasm's own tap (github.com/raine/homebrew-chasm).
+    homebrew-chasm = {
+      url = "github:raine/homebrew-chasm";
+      flake = false;
+    };
   };
 
   outputs =
@@ -48,6 +53,7 @@
       homebrew-core,
       homebrew-cask,
       homebrew-orca,
+      homebrew-chasm,
       zen-browser,
       determinate,
       ...
@@ -111,6 +117,7 @@
                 "homebrew/homebrew-core" = homebrew-core;
                 "homebrew/homebrew-cask" = homebrew-cask;
                 "stablyai/homebrew-orca" = homebrew-orca;
+                "raine/homebrew-chasm" = homebrew-chasm;
               };
               mutableTaps = false;
             };
