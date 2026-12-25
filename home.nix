@@ -17,6 +17,7 @@
   # (loaded by direnv), not here.
   home.packages = [
     pkgs.glow # Markdown reader for the terminal: glow README.md
+    pkgs.pi-coding-agent # Pi, a minimal terminal coding agent: pi
   ];
 
   # glow: tuned for reading (researched 2026-12-19). About 66-68 characters of
