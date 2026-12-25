@@ -127,7 +127,7 @@ in
       show-recents = false;
       show-process-indicators = false;
       showhidden = true;
-      static-only = true; # only open apps; nothing is ever pinned
+      static-only = true; # only open apps; nothing is ever pinned (locked below)
       persistent-apps = [ ]; # clear Apple's default pinned apps
       persistent-others = [ ]; # and the Downloads stack
       mru-spaces = true;
@@ -158,6 +158,11 @@ in
       FlashDateSeparators = false;
     };
     CustomUserPreferences = {
+      # Dock contents locked: an app can't be added to it, by dragging its icon,
+      # "Keep in Dock" or an app pinning itself (Chasm did). Open apps still
+      # show (static-only above). Apple's Dock restriction key
+      # (contents-immutable); the Dock reads it when it restarts.
+      "com.apple.dock".contents-immutable = true;
       # Keyboard shortcuts (System Settings > Keyboard > Keyboard Shortcuts), the
       # whole list: numbered "symbolic hotkeys" (numbers and keys from
       # KeyboardSettings.appex's DefaultShortcutsTable.xml, macOS 27.3). Window
