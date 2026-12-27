@@ -135,6 +135,8 @@ in
       # finger count is the trackpad block below: three).
       showMissionControlGestureEnabled = true;
       showAppExposeGestureEnabled = true;
+      # Spread thumb and three fingers apart: Show Desktop.
+      showDesktopGestureEnabled = true;
       expose-group-apps = true;
       # Hot corners: all off (1 = no action).
       wvous-tl-corner = 1;
