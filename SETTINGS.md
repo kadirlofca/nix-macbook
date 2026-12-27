@@ -17,7 +17,7 @@ kadir-macbook
 │   │   Control, hot corners, animation speeds
 │   ├── Battery and sleep timers, Lock Screen password delay
 │   ├── Keyboard: key repeat, text corrections, window shortcuts off
-│   ├── Trackpad: gestures (3 fingers belong to OmniWM), click, speed
+│   ├── Trackpad: gestures (3 fingers sideways: OmniWM; up: Mission Control; down: App Exposé), click, speed
 │   ├── Screenshots: to the clipboard
 │   ├── Privacy: analytics and Apple ads off
 │   ├── Firewall, Guest User, Software Update

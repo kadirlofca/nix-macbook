@@ -131,6 +131,10 @@ in
       persistent-apps = [ ]; # clear Apple's default pinned apps
       persistent-others = [ ]; # and the Downloads stack
       mru-spaces = true;
+      # Trackpad: swipe up for Mission Control, down for App Exposé (the
+      # finger count is the trackpad block below: three).
+      showMissionControlGestureEnabled = true;
+      showAppExposeGestureEnabled = true;
       expose-group-apps = true;
       # Hot corners: all off (1 = no action).
       wvous-tl-corner = 1;
@@ -321,13 +325,14 @@ in
       Clicking = false; # tap to click off
       TrackpadRightClick = true; # two-finger click
       TrackpadThreeFingerDrag = false;
-      # Three fingers belong to OmniWM (scrolling its column strip). macOS's
-      # swipes stay on four fingers: between full-screen apps and Spaces
-      # (sideways), Mission Control and App Exposé (up/down). 0 off, 2 on.
+      # Three fingers sideways belong to OmniWM (scrolling its column strip);
+      # three fingers up/down are macOS's Mission Control and App Exposé
+      # (OmniWM's own vertical swipe is off). Four fingers sideways: between
+      # full-screen apps and Spaces. 0 off, 2 on.
       TrackpadThreeFingerHorizSwipeGesture = 0;
-      TrackpadThreeFingerVertSwipeGesture = 0;
+      TrackpadThreeFingerVertSwipeGesture = 2;
       TrackpadFourFingerHorizSwipeGesture = 2;
-      TrackpadFourFingerVertSwipeGesture = 2;
+      TrackpadFourFingerVertSwipeGesture = 0;
       # Click feedback "Light" (0 light, 1 medium, 2 firm).
       FirstClickThreshold = 0;
       SecondClickThreshold = 0;
