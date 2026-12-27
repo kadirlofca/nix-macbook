@@ -462,9 +462,6 @@
     "com.apple.screensaver".showClock = true;
     # Spotlight's menu bar icon is Spotlight's own setting since macOS 26.
     "com.apple.Spotlight".MenuItemHidden = true;
-    # Handoff off (General → AirDrop & Handoff): apps open on your other Apple
-    # devices no longer appear in the Dock (receiving), and this Mac doesn't
-    # offer its apps to them (advertising). Also turns off Universal Clipboard.
     # Three fingers up/down for Mission Control and App Exposé, four fingers
     # off for them: the per-Mac copy System Settings reads (the trackpad block
     # in darwin.nix sets the driver's copy).
@@ -472,6 +469,9 @@
       "com.apple.trackpad.threeFingerVertSwipeGesture" = 2;
       "com.apple.trackpad.fourFingerVertSwipeGesture" = 0;
     };
+    # Handoff off (General → AirDrop & Handoff): apps open on your other Apple
+    # devices no longer appear in the Dock (receiving), and this Mac doesn't
+    # offer its apps to them (advertising). Also turns off Universal Clipboard.
     "com.apple.coreservices.useractivityd" = {
       ActivityReceivingAllowed = false;
       ActivityAdvertisingAllowed = false;
